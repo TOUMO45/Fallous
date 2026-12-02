@@ -10,8 +10,9 @@ import growth from './growth.js'
 import health from './health.js'
 import alerts from './alerts.js'
 import voice from './voice.js'
+import dashboard from './dashboard.js'
 
-export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice]
+export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard]
 
 // Deep merge: two feature files may add keys to the same section.
 export function mergeDeep(...objs) {

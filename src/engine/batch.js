@@ -26,9 +26,12 @@ export function replayBatch(events, { withMoney = true } = {}) {
     received: 0, dead: { day: 0, night: 0, unknown: 0, total: 0 }, sold: 0, exited: 0,
     productionCostC: 0, cogsC: 0, exitCostC: 0, recognizedLossC: 0, lateCostsC: 0, feedReturnGainC: 0,
     salesNetC: 0, otherIncomeC: 0, sellingCostsC: 0, saleWeightKg: 0,
-    costByCategory: {}, sales: [], timeline: [], conflicts: [], flags: new Set(),
+    costByCategory: {}, costByDate: {}, sales: [], timeline: [], conflicts: [], flags: new Set(),
   }
-  const add = (cat, v) => { r.costByCategory[cat] = (r.costByCategory[cat] || 0) + v }
+  const add = (cat, v, date) => {
+    r.costByCategory[cat] = (r.costByCategory[cat] || 0) + v
+    if (date) r.costByDate[date] = (r.costByDate[date] || 0) + v
+  }
   const point = (date) => {
     const last = r.timeline[r.timeline.length - 1]
     const p = { date, live, poolC: pool, perBirdC: per(pool, live) }
@@ -42,13 +45,13 @@ export function replayBatch(events, { withMoney = true } = {}) {
         live += e.count
         r.received += e.count
         if (e.amountC == null) moneyKnown = false
-        else { pool += e.amountC; r.productionCostC += e.amountC; add('chicks', e.amountC) }
+        else { pool += e.amountC; r.productionCostC += e.amountC; add('chicks', e.amountC, e.date) }
         break
 
       case 'cost': {
         if (e.amountC == null) { r.flags.add('feedCostUnknown'); break }
         if (e.estimated) r.flags.add('feedCostEstimated')
-        add(e.category || 'other', e.amountC)
+        add(e.category || 'other', e.amountC, e.date)
         r.productionCostC += e.amountC
         if (e.amountC < 0) {
           const back = Math.min(pool, -e.amountC)
@@ -114,7 +117,7 @@ export function replayBatch(events, { withMoney = true } = {}) {
   if (!moneyKnown || conflict) {
     for (const k of ['poolC', 'productionCostC', 'cogsC', 'exitCostC', 'recognizedLossC', 'lateCostsC', 'feedReturnGainC',
       'realizedProfitC', 'perBirdC', 'salesNetC', 'sellingCostsC', 'otherIncomeC']) r[k] = null
-    if (!moneyKnown) r.costByCategory = {}
+    if (!moneyKnown) { r.costByCategory = {}; r.costByDate = {} }
     r.sales = r.sales.map((s) => ({ ...s, cogsC: null }))
     r.timeline = r.timeline.map((p) => ({ ...p, poolC: null, perBirdC: null }))
   }

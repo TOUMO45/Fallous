@@ -20,6 +20,9 @@ import GrowthTab from '../components/batch/GrowthTab.jsx'
 import HealthTab from '../components/batch/HealthTab.jsx'
 import ReadinessCard from '../components/ReadinessCard.jsx'
 import SimulationCard from '../components/batch/SimulationCard.jsx'
+import Insights from '../components/Insights.jsx'
+import { PerBirdTrend, DailyCost, MortalityChart, SalesOverTime } from '../components/charts/index.jsx'
+import { dailyCosts } from '../engine/analytics.js'
 import { Confirm } from '../components/ui/index.jsx'
 
 const DAILY_TYPES = new Set(['mortality', 'exit', 'weight', 'feedIssue', 'feedReturn', 'feedLeft', 'feedDamage', 'healthNote'])
@@ -107,6 +110,11 @@ export default function BatchDetail() {
           {batch.status !== 'closed' && <ReadinessCard readiness={r.readiness} />}
           {can.seesMoney && r.flags.includes('feedCostUnknown') && <Notice tone="warn" icon={AlertTriangle}>{t('money.feedCostUnknown')}</Notice>}
           {can.seesMoney && r.flags.includes('feedCostEstimated') && <Notice tone="info">{t('money.feedCostEstimated')}</Notice>}
+          {can.seesMoney && <Insights result={r} />}
+          {can.seesMoney && <section className="card space-y-2"><h3 className="font-bold">{t('charts.perBird')}</h3><PerBirdTrend timeline={r.timeline} /></section>}
+          {can.seesMoney && <section className="card space-y-2"><h3 className="font-bold">{t('charts.costs')}</h3><DailyCost rows={dailyCosts(r)} /></section>}
+          <section className="card space-y-2"><h3 className="font-bold">{t('mortality.chart')}</h3><MortalityChart series={stats?.series} /></section>
+          {can.seesMoney && r.sales.length > 0 && <section className="card space-y-2"><h3 className="font-bold">{t('charts.sales')}</h3><SalesOverTime sales={r.sales} /></section>}
           <div className="grid grid-cols-2 gap-2">
             <Stat label={t('batch.receivedDate')} value={date(batch.receivedDate)} />
             <Stat label={t('batch.hatchDate')} value={date(hatchDateOf(batch))} sub={t('batch.dayNumbering')} />
