@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/I18nProvider.jsx'
 import { Badge } from './ui/index.jsx'
 import { breedLabel } from '../engine/breeds.js'
 import { dayN, todayAlgiers } from '../engine/dates.js'
+import { formatDZD } from '../engine/money.js'
 
 const STATUS_TONE = { raising: 'ok', nearTarget: 'info', partSold: 'warn', soldOut: 'neutral', closed: 'neutral', conflict: 'alert' }
 
@@ -31,7 +32,7 @@ export default function BatchCard({ batch, breeds, result, showMoney, extra }) {
         <p className="text-sm">
           <span className="text-ink-faint">{result ? t('batch.live') : t('batch.received_short')}: </span>
           <span className="font-bold num">{num(result ? result.live : batch.received)}</span>
-          {showMoney && result?.perBirdText && <span className="text-ink-faint"> · {result.perBirdText}</span>}
+          {showMoney && result?.perBirdC != null && <span className="text-ink-faint"> · {t('money.perBird')}: <b className="text-ink">{formatDZD(result.perBirdC, { lang, decimals: 2 })}</b></span>}
         </p>
         {extra}
       </div>

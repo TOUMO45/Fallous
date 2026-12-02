@@ -8,7 +8,7 @@ import { useActions } from '../components/ActionHost.jsx'
 
 export default function Home() {
   const { t } = useI18n()
-  const { data, can } = useFarm()
+  const { data, can, engine } = useFarm()
   const { open, available } = useActions()
   const batches = live(data.batches).filter((b) => b.status !== 'closed')
 
@@ -27,7 +27,7 @@ export default function Home() {
           </Empty>
         ) : (
           <div className="space-y-2">
-            {batches.map((b) => <BatchCard key={b.id} batch={b} breeds={data.breeds} showMoney={can.seesMoney} />)}
+            {batches.map((b) => <BatchCard key={b.id} batch={b} breeds={data.breeds} result={engine.batches[b.id]} showMoney={can.seesMoney} />)}
           </div>
         )}
       </section>

@@ -2,5 +2,6 @@
 import batch from './batch.js'
 import farm from './farm.js'
 import money from './money.js'
+import finance from './finance.js'
 
-export default [batch, farm, money]
+export default [batch, farm, money, finance]

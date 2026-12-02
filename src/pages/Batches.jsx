@@ -8,7 +8,7 @@ import { useActions } from '../components/ActionHost.jsx'
 
 export default function Batches() {
   const { t } = useI18n()
-  const { data, can } = useFarm()
+  const { data, can, engine } = useFarm()
   const { open, available } = useActions()
   const [tab, setTab] = useState('open')
   const all = live(data.batches).sort((a, b) => (b.receivedDate || '').localeCompare(a.receivedDate || ''))
@@ -23,7 +23,7 @@ export default function Batches() {
       <Tabs value={tab} onChange={setTab} tabs={[{ value: 'open', label: t('status.raising') }, { value: 'closed', label: t('batch.closedList') }]} />
       {list.length === 0
         ? <Empty icon={Bird}>{t('batch.none')}</Empty>
-        : <div className="space-y-2">{list.map((b) => <BatchCard key={b.id} batch={b} breeds={data.breeds} showMoney={can.seesMoney} />)}</div>}
+        : <div className="space-y-2">{list.map((b) => <BatchCard key={b.id} batch={b} breeds={data.breeds} result={engine.batches[b.id]} showMoney={can.seesMoney} />)}</div>}
     </div>
   )
 }

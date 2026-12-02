@@ -10,6 +10,8 @@ import { createDemoStore } from './demoStore.js'
 import { createOutbox } from './outbox.js'
 import { DEFAULT_SETTINGS, newId } from './records.js'
 import { BUILTIN_BREEDS } from '../engine/breeds.js'
+import { computeFarm } from '../engine/index.js'
+import { todayAlgiers } from '../engine/dates.js'
 
 const FarmContext = createContext(null)
 const EMPTY = { batches: [], ops: [], money: [], schedule: [], breeds: [], audit: [], members: [] }
@@ -121,11 +123,15 @@ export function FarmProvider({ children }) {
     await b.commit()
   }, [uid, user])
 
+  // Every number shown comes from here (recomputed when records change).
+  const asOf = todayAlgiers()
+  const engine = useMemo(() => computeFarm(data, { asOf, settings, withMoney: can.seesMoney }), [data, asOf, settings, can.seesMoney])
+
   const value = useMemo(() => ({
     loading: farmId === undefined || (farmId && (!role || !farm)),
     hasFarm: Boolean(farmId),
-    farmId, farm, role, can, settings, data, store, outbox, user, createFarm, joinFarm,
-  }), [farmId, farm, role, can, settings, data, store, outbox, user, createFarm, joinFarm])
+    farmId, farm, role, can, settings, data, engine, asOf, store, outbox, user, createFarm, joinFarm,
+  }), [farmId, farm, role, can, settings, data, engine, asOf, store, outbox, user, createFarm, joinFarm])
 
   return <FarmContext.Provider value={value}>{children}</FarmContext.Provider>
 }
