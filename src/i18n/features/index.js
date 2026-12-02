@@ -7,5 +7,6 @@ import daily from './daily.js'
 import sales from './sales.js'
 import closing from './closing.js'
 import growth from './growth.js'
+import health from './health.js'
 
-export default [batch, farm, money, finance, daily, sales, closing, growth]
+export default [batch, farm, money, finance, daily, sales, closing, growth, health]

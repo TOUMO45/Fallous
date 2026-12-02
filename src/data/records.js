@@ -280,6 +280,34 @@ export function buildWeight(form) {
   }) }]
 }
 
+// A vaccination done (all or part of the birds). Its cost is either an
+// expense already recorded (link) or one new expense — never both.
+export function buildVaccination(form) {
+  const id = form.id || newId()
+  if (!form.batchId) fail('feed.err.batch')
+  const count = countOrFail(form.count, form.live)
+  const writes = []
+  let expenseId = form.cost?.mode === 'link' ? form.cost.expenseId : undefined
+  if (form.cost?.mode === 'new' && Number(form.cost.amount) > 0) {
+    expenseId = `${id}-x`
+    writes.push(...buildExpense({ id: expenseId, category: 'vaccine', total: form.cost.amount, date: form.date, label: form.vaccineName, linkedOpId: id, allocations: [{ batchId: form.batchId, pct: 100 }] }))
+  }
+  writes.unshift({ col: 'ops', id, data: clean({
+    type: 'vaccination', batchId: form.batchId, scheduleId: form.scheduleId, vaccineName: String(form.vaccineName || '').trim() || undefined,
+    count, by: form.by, lotNo: form.lotNo, time: form.time, notes: form.notes, expenseId, date: form.date,
+  }) })
+  return writes
+}
+
+export function buildScheduleItem(form, batch) {
+  const dayN = Number(form.dayN)
+  if (!Number.isInteger(dayN) || dayN < 1) fail('vaccine.err.day')
+  return [{ col: 'schedule', id: form.id || newId(), data: clean({
+    batchId: form.batchId, dayN, title: String(form.title || '').trim() || undefined, vaccineName: String(form.vaccineName || '').trim() || undefined,
+    notes: form.notes, date: dateForDay(batch, dayN),
+  }) }]
+}
+
 export const SALE_KINDS = ['head', 'liveKg', 'slaughterKg']
 
 // A sale: the count (op, seen by workers) and the money (prices, buyer) with

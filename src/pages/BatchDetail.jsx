@@ -17,6 +17,7 @@ import MoneyTab from '../components/batch/MoneyTab.jsx'
 import SalesTab from '../components/batch/SalesTab.jsx'
 import ClosingSheet from '../components/ClosingSheet.jsx'
 import GrowthTab from '../components/batch/GrowthTab.jsx'
+import HealthTab from '../components/batch/HealthTab.jsx'
 import { Confirm } from '../components/ui/index.jsx'
 
 const DAILY_TYPES = new Set(['mortality', 'exit', 'weight', 'feedIssue', 'feedReturn', 'feedLeft', 'feedDamage', 'healthNote'])
@@ -47,6 +48,7 @@ export default function BatchDetail() {
     { value: 'summary', label: t('batchTabs.summary') },
     { value: 'daily', label: t('batchTabs.daily') },
     { value: 'growth', label: t('batchTabs.growth') },
+    { value: 'health', label: t('batchTabs.health') },
     ...(can.seesMoney ? [{ value: 'money', label: t('batchTabs.money') }, { value: 'sales', label: t('batchTabs.sales') }] : []),
   ]
   const drift = closedDrift(batch, r)
@@ -133,6 +135,7 @@ export default function BatchDetail() {
         </div>
       )}
       {tab === 'growth' && <GrowthTab batch={batch} result={r} />}
+      {tab === 'health' && <HealthTab batch={batch} result={r} />}
       {tab === 'money' && can.seesMoney && <MoneyTab batch={batch} result={r} />}
       {tab === 'sales' && can.seesMoney && <SalesTab batch={batch} result={r} />}
 
