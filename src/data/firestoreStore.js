@@ -7,6 +7,7 @@ import {
 } from 'firebase/firestore'
 import { getDb, clearLocalData } from './firebase.js'
 import { newId } from './records.js'
+import { retryListen } from './retryListen.js'
 
 // After this long a save counts as "kept on the phone" even if the server has
 // not answered (no signal). The outbox keeps the real state.
@@ -60,13 +61,14 @@ export function createFirestoreStore({ farmId, uid, outbox }) {
     farmId,
 
     subscribe(col, cb, onError) {
-      return onSnapshot(colRef(col), { includeMetadataChanges: false },
-        (qs) => cb(qs.docs.map(toRecord)),
-        (err) => { console.warn(`[fallous] cannot read ${col}:`, err?.code); onError?.(err); cb([]) })
+      return retryListen((fail) => onSnapshot(colRef(col), { includeMetadataChanges: false },
+        (qs) => cb(qs.docs.map(toRecord)), fail),
+      { onGiveUp: (err) => { console.warn(`[fallous] cannot read ${col}:`, err?.code); onError?.(err); cb([]) } })
     },
 
     subscribeFarm(cb) {
-      return onSnapshot(doc(db, 'farms', farmId), (s) => cb(s.exists() ? { id: s.id, ...s.data() } : null), () => cb(null))
+      return retryListen((fail) => onSnapshot(doc(db, 'farms', farmId), (s) => cb(s.exists() ? { id: s.id, ...s.data() } : null), fail),
+        { onGiveUp: () => cb(null) })
     },
 
     async setFarm(data) {

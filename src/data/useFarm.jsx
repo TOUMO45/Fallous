@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { IS_DEMO } from './firebase.js'
 import { createDemoStore } from './demoStore.js'
 import { createOutbox } from './outbox.js'
+import { retryListen } from './retryListen.js'
 import { DEFAULT_SETTINGS, newId } from './records.js'
 import { BUILTIN_BREEDS } from '../engine/breeds.js'
 import { computeFarm } from '../engine/index.js'
@@ -70,7 +71,8 @@ export function FarmProvider({ children }) {
       const db = fb.getDb()
       const s = fst.createFirestoreStore({ farmId, uid, outbox })
       setStore(s)
-      unsubs.push(fs.onSnapshot(fs.doc(db, 'farms', farmId, 'members', uid), (m) => setRole(m.exists() ? m.data().role : null), () => setRole(null)))
+      unsubs.push(retryListen((fail) => fs.onSnapshot(fs.doc(db, 'farms', farmId, 'members', uid), (m) => setRole(m.exists() ? m.data().role : null), fail),
+        { onGiveUp: () => setRole(null) }))
       unsubs.push(s.subscribeFarm(setFarm))
       outbox?.verify(s)
     })

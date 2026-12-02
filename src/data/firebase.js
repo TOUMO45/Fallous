@@ -34,11 +34,12 @@ export function firebaseReady() {
     }
     app = initializeApp(IS_EMULATOR ? { ...config, apiKey: config.apiKey || 'demo-key' } : config)
     auth = getAuth(app)
+    if (IS_EMULATOR) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+  }
+  if (!db) {
+    // created again after a sign-out wiped the cache (terminate frees the slot)
     db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
-    if (IS_EMULATOR) {
-      connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
-      connectFirestoreEmulator(db, '127.0.0.1', 8080)
-    }
+    if (IS_EMULATOR) connectFirestoreEmulator(db, '127.0.0.1', 8080)
   }
   return true
 }
@@ -51,9 +52,7 @@ export function getDb() { firebaseReady(); return db }
 export async function clearLocalData() {
   if (!db) return
   const old = db
-  db = null
-  app = null
-  auth = null
+  db = null // the app and the sign-in stay: the next person signs in on them
   try { await terminate(old) } catch { /* already closed */ }
   try { await clearIndexedDbPersistence(old) } catch { /* nothing kept */ }
 }
