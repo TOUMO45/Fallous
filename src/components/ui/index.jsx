@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from 'react'
 import { X, ChevronDown, ChevronUp, Info, AlertTriangle, CheckCircle2, CircleAlert } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider.jsx'
+import { parseAmountInput } from '../../engine/money.js'
 
 const VARIANTS = {
   primary: 'bg-leaf-500 text-white hover:bg-leaf-600 active:bg-leaf-700',
@@ -69,6 +70,25 @@ export function TextInput({ label, hint, error, value, onChange, ...rest }) {
   return (
     <Field label={label} hint={hint} error={error} htmlFor={id}>
       <input id={id} className="input" value={value ?? ''} onChange={(e) => onChange?.(e.target.value)} {...rest} />
+    </Field>
+  )
+}
+
+// Numbers typed by hand: keeps the person's text while typing, hands back a
+// parsed number (or null). Accepts «٣٥٠٠», «3 500», «315,79».
+export function AmountInput({ label, hint, error, value, onChange, unit, placeholder, ...rest }) {
+  const id = useId()
+  const [text, setText] = useState(value == null ? '' : String(value))
+  useEffect(() => {
+    if (parseAmountInput(text) !== value) setText(value == null ? '' : String(value))
+  }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Field label={label} hint={hint} error={error} htmlFor={id}>
+      <div className="relative">
+        <input id={id} inputMode="decimal" className={`input num ${unit ? 'pe-14' : ''}`} value={text} placeholder={placeholder}
+          onChange={(e) => { setText(e.target.value); onChange?.(parseAmountInput(e.target.value)) }} {...rest} />
+        {unit && <span className="absolute inset-y-0 end-3 flex items-center text-sm text-ink-faint pointer-events-none">{unit}</span>}
+      </div>
     </Field>
   )
 }
