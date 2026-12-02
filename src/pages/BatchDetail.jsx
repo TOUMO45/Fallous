@@ -19,6 +19,7 @@ import ClosingSheet from '../components/ClosingSheet.jsx'
 import GrowthTab from '../components/batch/GrowthTab.jsx'
 import HealthTab from '../components/batch/HealthTab.jsx'
 import ReadinessCard from '../components/ReadinessCard.jsx'
+import SimulationCard from '../components/batch/SimulationCard.jsx'
 import { Confirm } from '../components/ui/index.jsx'
 
 const DAILY_TYPES = new Set(['mortality', 'exit', 'weight', 'feedIssue', 'feedReturn', 'feedLeft', 'feedDamage', 'healthNote'])
@@ -144,7 +145,10 @@ export default function BatchDetail() {
           {available('treatment') && batch.status !== 'closed' && <Button variant="soft" onClick={() => open('treatment', { batchId: batch.id })}>{t('treatment.add')}</Button>}
         </HealthTab>
       )}
-      {tab === 'money' && can.seesMoney && <MoneyTab batch={batch} result={r} />}
+      {tab === 'money' && can.seesMoney && (
+        <MoneyTab batch={batch} result={r}
+          extra={batch.status !== 'closed' && <SimulationCard result={r} lastAvgG={[...(r.growth || [])].reverse().find((g) => g.avgG != null)?.avgG} />} />
+      )}
       {tab === 'sales' && can.seesMoney && <SalesTab batch={batch} result={r} />}
 
       {can.owner && batch.status !== 'closed' && (
