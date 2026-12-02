@@ -52,6 +52,7 @@ const core = {
     reasonNeeded: "Indiquez d'abord le motif.",
     saveFailed: "Non enregistré. Réessayez.",
     addPhoto: "Photo",
+    yesSave: "Oui, enregistrer",
     dateNeeded: "Choisissez la date.",
   },
   nav: {

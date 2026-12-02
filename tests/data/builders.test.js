@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildExpense, buildWageAgreement, buildWageAccrual, buildFeedPurchase, buildFeedMove } from '../../src/data/records.js'
+import { buildExpense, buildWageAgreement, buildWageAccrual, buildFeedPurchase, buildFeedMove, buildMortality, buildExit, buildHealthNote } from '../../src/data/records.js'
 import { toC } from '../../src/engine/money.js'
 
 const sum = (list) => list.reduce((s, a) => s + a.amountC, 0)
@@ -98,5 +98,23 @@ describe('feed moves', () => {
   })
   it('refuses zero kg', () => {
     expect(() => buildFeedMove({ kind: 'feedIssue', batchId: 'b1', feedType: 'croissance', kg: 0, date: '2026-12-02' })).toThrow('feed.err.kg')
+  })
+})
+
+describe('deaths, exits, health notes', () => {
+  it('a death record keeps the period and the found time apart from a diagnosis', () => {
+    const [w] = buildMortality({ batchId: 'b1', count: 5, period: 'night', date: '2026-12-05', foundTime: '07:30', suspectedCause: 'حرارة', vetDiagnosis: '', live: 950 })
+    expect(w.data).toMatchObject({ type: 'mortality', batchId: 'b1', count: 5, period: 'night', foundTime: '07:30', suspectedCause: 'حرارة' })
+    expect(w.data.vetDiagnosis).toBeUndefined()
+  })
+  it('refuses more deaths than birds alive', () => {
+    expect(() => buildMortality({ batchId: 'b1', count: 951, period: 'day', date: '2026-12-05', live: 950 })).toThrow('count.err.overLive')
+  })
+  it('an exit needs a reason', () => {
+    expect(() => buildExit({ batchId: 'b1', count: 3, date: '2026-12-05', live: 950 })).toThrow('exit.err.reason')
+    expect(buildExit({ batchId: 'b1', count: 3, reason: 'استهلاك عائلي', date: '2026-12-05', live: 950 })[0].data.type).toBe('exit')
+  })
+  it('a health note may ask for a review', () => {
+    expect(buildHealthNote({ batchId: 'b1', text: 'خمول وقلة أكل', needsReview: true, date: '2026-12-05' })[0].data).toMatchObject({ type: 'healthNote', needsReview: true })
   })
 })

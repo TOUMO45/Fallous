@@ -52,6 +52,7 @@ const core = {
     reasonNeeded: 'اكتب السبب أولًا.',
     saveFailed: 'لم يُحفظ. أعد المحاولة.',
     addPhoto: 'صورة',
+    yesSave: 'نعم، احفظ',
     dateNeeded: 'اختر التاريخ.',
   },
   nav: {

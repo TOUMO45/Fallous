@@ -5,6 +5,7 @@
 // the same form twice writes the same documents, never a copy.
 import { toC, splitAllocation } from '../engine/money.js'
 import { validateBatchDates, dateForDay } from '../engine/dates.js'
+import { checkCount } from '../engine/checks.js'
 
 export const DEFAULT_SETTINGS = {
   notifyHour: 8,
@@ -193,6 +194,36 @@ export function buildFeedMove(form) {
   if (!(kg > 0) && !(form.kind === 'feedLeft' && kg === 0)) fail('feed.err.kg')
   if (form.kind !== 'feedDamage' && !form.batchId) fail('feed.err.batch')
   return [{ col: 'ops', id: form.id || newId(), data: clean({ type: form.kind, batchId: form.batchId || null, feedType: form.feedType, kg, note: form.note, date: form.date }) }]
+}
+
+function countOrFail(count, live) {
+  const err = checkCount({ count, live })
+  if (err) fail(err, { live })
+  return Number(count)
+}
+
+export function buildMortality(form) {
+  if (!form.batchId) fail('feed.err.batch')
+  const count = countOrFail(form.count, form.live)
+  return [{ col: 'ops', id: form.id || newId(), data: clean({
+    type: 'mortality', batchId: form.batchId, count,
+    period: ['day', 'night'].includes(form.period) ? form.period : 'unknown',
+    foundTime: form.foundTime, notes: form.notes, suspectedCause: form.suspectedCause, vetDiagnosis: form.vetDiagnosis,
+    linkId: form.linkId, date: form.date,
+  }) }]
+}
+
+export function buildExit(form) {
+  if (!form.batchId) fail('feed.err.batch')
+  const count = countOrFail(form.count, form.live)
+  if (!String(form.reason || '').trim()) fail('exit.err.reason')
+  return [{ col: 'ops', id: form.id || newId(), data: clean({ type: 'exit', batchId: form.batchId, count, reason: form.reason.trim(), date: form.date }) }]
+}
+
+export function buildHealthNote(form) {
+  if (!form.batchId) fail('feed.err.batch')
+  if (!String(form.text || '').trim()) fail('health.err.text')
+  return [{ col: 'ops', id: form.id || newId(), data: clean({ type: 'healthNote', batchId: form.batchId, text: form.text.trim(), needsReview: Boolean(form.needsReview), date: form.date }) }]
 }
 
 export { splitAllocation }

@@ -9,6 +9,9 @@ import ExpenseForm from './forms/ExpenseForm.jsx'
 import FeedPurchaseForm from './forms/FeedPurchaseForm.jsx'
 import FeedMoveForm from './forms/FeedMoveForm.jsx'
 import WageForm from './forms/WageForm.jsx'
+import MortalityForm from './forms/MortalityForm.jsx'
+import ExitForm from './forms/ExitForm.jsx'
+import HealthNoteForm from './forms/HealthNoteForm.jsx'
 import UndoToast from './UndoToast.jsx'
 
 const ActionsContext = createContext(null)
@@ -20,6 +23,9 @@ export const FORMS = {
   addFeed: { component: FeedPurchaseForm, needs: 'manage' },
   feedMove: { component: FeedMoveForm, needs: 'dailyEntry' },
   wage: { component: WageForm, needs: 'manage' },
+  mortality: { component: MortalityForm, needs: 'dailyEntry' },
+  exit: { component: ExitForm, needs: 'manage' },
+  healthNote: { component: HealthNoteForm, needs: 'dailyEntry' },
 }
 
 export function ActionHost({ children }) {
