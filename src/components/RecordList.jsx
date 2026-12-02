@@ -14,7 +14,7 @@ export function describeRecord(r, t, num, lang) {
     case 'mortality': return `${t('kind.mortality')} · ${num(r.count)} · ${t(`mortality.${r.period || 'unknown'}`)}`
     case 'exit': return `${t('kind.exit')} · ${num(r.count)} · ${r.reason}`
     case 'sale': return `${t('kind.sale')} · ${num(r.count)}${r.netC != null ? ` · ${formatDZD(r.netC, { lang })}` : ''}`
-    case 'weight': return `${t('kind.weight')} · ${r.avgG != null ? `${num(r.avgG)} ${t('common.g')}` : ''} (${num(r.sampleCount)})`
+    case 'weight': return `${t('kind.weight')} · ${r.sampleCount > 0 ? `${num(r.sampleTotalG / r.sampleCount)} ${t('common.g')}` : ''} (${num(r.sampleCount)})`
     case 'feedIn': return `${t('kind.feedIn')} · ${t(`feed.${r.feedType}`)} · ${num(r.bags)} ${t('common.bags')}`
     case 'feedIssue':
     case 'feedReturn':

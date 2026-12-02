@@ -4,6 +4,7 @@ import { replayFeed } from './feed.js'
 import { batchEvents } from './events.js'
 import { replayBatch, batchStatus } from './batch.js'
 import { debts } from './debts.js'
+import { performance, growth } from './performance.js'
 
 export function computeFarm(data, { asOf, settings, withMoney }) {
   const ops = data.ops || []
@@ -16,6 +17,13 @@ export function computeFarm(data, { asOf, settings, withMoney }) {
     const result = replayBatch(events, { withMoney })
     result.feed = feed.perBatch[batch.id] || {}
     result.status = batchStatus(result, batch)
+    const weights = ops.filter((o) => o.batchId === batch.id && o.type === 'weight' && !o.voided)
+    result.growth = growth(weights, batch)
+    result.performance = performance({
+      batch, result, feedBatch: result.feed, weights,
+      sales: money.length ? money.filter((m) => m.type === 'sale' && m.batchId === batch.id && !m.voided)
+        : ops.filter((o) => o.type === 'sale' && o.batchId === batch.id && !o.voided),
+    })
     batches[batch.id] = result
   }
   return { asOf, feed, batches, debts: withMoney ? debts({ money }, asOf) : null }

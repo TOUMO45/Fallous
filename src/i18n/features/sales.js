@@ -21,6 +21,7 @@ export default {
       dueDate: 'تاريخ الاستحقاق',
       receipt: 'وصل البيع',
       estimate: 'تقديري: {n} × {avg} = {kg}',
+      weightConfirm: 'نعم، هذا هو الوزن من الميزان',
       err: {
         kind: 'اختر طريقة البيع.',
         weight: 'اكتب الوزن الفعلي من الميزان.',
@@ -73,6 +74,7 @@ export default {
       dueDate: "Date d'échéance",
       receipt: 'Bon de vente',
       estimate: 'Estimé : {n} × {avg} = {kg}',
+      weightConfirm: 'Oui, c’est le poids de la balance',
       err: {
         kind: 'Choisissez le mode de vente.',
         weight: 'Saisissez le poids réel de la balance.',

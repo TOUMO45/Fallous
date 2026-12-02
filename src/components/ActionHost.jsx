@@ -15,6 +15,7 @@ import HealthNoteForm from './forms/HealthNoteForm.jsx'
 import SaleForm from './forms/SaleForm.jsx'
 import PaymentForm from './forms/PaymentForm.jsx'
 import OtherIncomeForm from './forms/OtherIncomeForm.jsx'
+import WeightForm from './forms/WeightForm.jsx'
 import UndoToast from './UndoToast.jsx'
 
 const ActionsContext = createContext(null)
@@ -32,6 +33,7 @@ export const FORMS = {
   sale: { component: SaleForm, needs: 'manage' },
   payment: { component: PaymentForm, needs: 'manage' },
   otherIncome: { component: OtherIncomeForm, needs: 'manage' },
+  weight: { component: WeightForm, needs: 'dailyEntry' },
 }
 
 export function ActionHost({ children }) {

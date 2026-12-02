@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildExpense, buildWageAgreement, buildWageAccrual, buildFeedPurchase, buildFeedMove, buildMortality, buildExit, buildHealthNote } from '../../src/data/records.js'
+import { buildExpense, buildWageAgreement, buildWageAccrual, buildFeedPurchase, buildFeedMove, buildMortality, buildExit, buildHealthNote, buildWeight } from '../../src/data/records.js'
 import { toC } from '../../src/engine/money.js'
 
 const sum = (list) => list.reduce((s, a) => s + a.amountC, 0)
@@ -116,5 +116,23 @@ describe('deaths, exits, health notes', () => {
   })
   it('a health note may ask for a review', () => {
     expect(buildHealthNote({ batchId: 'b1', text: 'خمول وقلة أكل', needsReview: true, date: '2026-12-05' })[0].data).toMatchObject({ type: 'healthNote', needsReview: true })
+  })
+})
+
+describe('buildWeight', () => {
+  it('sample count and total weight in kg → grams stored', () => {
+    const [w] = buildWeight({ batchId: 'b1', date: '2026-12-10', mode: 'total', sampleCount: 50, totalKg: 15 })
+    expect(w.data).toMatchObject({ type: 'weight', batchId: 'b1', sampleCount: 50, sampleTotalG: 15000 })
+  })
+  it('individual weights typed in kg or g, one per line or separated by spaces', () => {
+    const [w] = buildWeight({ batchId: 'b1', date: '2026-12-10', mode: 'individual', unit: 'kg', individualText: '1,9\n2.1 2' })
+    expect(w.data.individualG).toEqual([1900, 2100, 2000])
+    expect(w.data.sampleCount).toBe(3)
+    const [g] = buildWeight({ batchId: 'b1', date: '2026-12-10', mode: 'individual', unit: 'g', individualText: '1900 2100' })
+    expect(g.data.individualG).toEqual([1900, 2100])
+  })
+  it('refuses an empty sample', () => {
+    expect(() => buildWeight({ batchId: 'b1', date: '2026-12-10', mode: 'total', sampleCount: 0, totalKg: 3 })).toThrow('weight.err.sample')
+    expect(() => buildWeight({ batchId: 'b1', date: '2026-12-10', mode: 'individual', unit: 'g', individualText: '' })).toThrow('weight.err.sample')
   })
 })

@@ -3,7 +3,7 @@
 // input and throws an Error whose message is a translation key.
 // Ids are made on the phone (newId) and double as idempotency keys: sending
 // the same form twice writes the same documents, never a copy.
-import { toC, splitAllocation } from '../engine/money.js'
+import { toC, splitAllocation, parseAmountInput } from '../engine/money.js'
 import { validateBatchDates, dateForDay } from '../engine/dates.js'
 import { checkCount } from '../engine/checks.js'
 import { saleTotals } from '../engine/debts.js'
@@ -249,6 +249,35 @@ export function buildRound(rows, date, roundIds = {}) {
   }
   if (!writes.length) fail('round.nothing')
   return writes
+}
+
+// A weighing: either the number of birds in the sample and their total
+// weight, or each bird's weight (gives spread and uniformity). Stored in grams.
+export function parseWeights(text, unit = 'g') {
+  return String(text || '')
+    .split(/[\s;]+/)
+    .map((x) => parseAmountInput(x))
+    .filter((x) => x != null && x > 0)
+    .map((x) => Math.round(unit === 'kg' ? x * 1000 : x))
+}
+
+export function buildWeight(form) {
+  if (!form.batchId) fail('feed.err.batch')
+  let data
+  if (form.mode === 'individual') {
+    const list = parseWeights(form.individualText, form.unit)
+    if (!list.length) fail('weight.err.sample')
+    data = { individualG: list, sampleCount: list.length, sampleTotalG: list.reduce((s, x) => s + x, 0) }
+  } else {
+    const n = Number(form.sampleCount)
+    const g = Math.round(Number(form.totalKg) * 1000)
+    if (!(n > 0) || !Number.isInteger(n) || !(g > 0)) fail('weight.err.sample')
+    data = { sampleCount: n, sampleTotalG: g }
+  }
+  return [{ col: 'ops', id: form.id || newId(), data: clean({
+    type: 'weight', batchId: form.batchId, ...data, tempC: num(form.tempC) ?? undefined, humidityPct: num(form.humidityPct) ?? undefined,
+    notes: form.notes, date: form.date,
+  }) }]
 }
 
 export const SALE_KINDS = ['head', 'liveKg', 'slaughterKg']

@@ -28,6 +28,7 @@ export default {
     batchTabs: {
       summary: 'ملخص',
       daily: 'اليومي',
+      growth: 'النمو',
       health: 'الصحة',
       money: 'المال',
       sales: 'البيع',
@@ -66,6 +67,7 @@ export default {
     batchTabs: {
       summary: 'Résumé',
       daily: 'Quotidien',
+      growth: 'Croissance',
       health: 'Santé',
       money: 'Argent',
       sales: 'Ventes',
