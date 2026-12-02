@@ -52,3 +52,9 @@ describe('breedLabel', () => {
     expect(breedLabel(other, 'ar', null, 'Hubbard Classic')).toBe('Hubbard Classic')
   })
 })
+
+describe('matchBreed with punctuation', () => {
+  it('ignores commas and full stops around the name', () => {
+    expect(matchBreed('فلوس كوب سانك سان، الواحد بمية')).toEqual({ breedId: 'cobb500', confidence: 'exact' })
+  })
+})

@@ -1,0 +1,62 @@
+import { describe, it, expect } from 'vitest'
+import { parseNumberWords } from '../../src/voice/numbers.js'
+
+const values = (text) => parseNumberWords(text).map((n) => n.value)
+
+describe('Darija and Arabic numbers', () => {
+  it('units, teens and tens', () => {
+    expect(values('ربعة')).toEqual([4])
+    expect(values('زوج')).toEqual([2])
+    expect(values('جوج')).toEqual([2])
+    expect(values('تلاتة')).toEqual([3])
+    expect(values('حداش')).toEqual([11])
+    expect(values('خمسطاش')).toEqual([15])
+    expect(values('عشرين')).toEqual([20])
+    expect(values('خمسة وعشرين')).toEqual([25])
+  })
+  it('hundreds and thousands', () => {
+    expect(values('مية')).toEqual([100])
+    expect(values('بمية')).toEqual([100])
+    expect(values('ميتين وخمسين')).toEqual([250])
+    expect(values('خمسمية')).toEqual([500])
+    expect(values('تلت مية')).toEqual([300])
+    expect(values('ألف')).toEqual([1000])
+    expect(values('الفين')).toEqual([2000])
+    expect(values('ثلاثة آلاف وخمسمية')).toEqual([3500])
+    expect(values('بثلاثة آلاف وخمسمية')).toEqual([3500])
+    expect(values('ألف وخمسمية')).toEqual([1500])
+    expect(values('عشرين ألف')).toEqual([20000])
+    expect(values('ميتين وخمسين ألف')).toEqual([250000])
+  })
+  it('digits, Arabic-Indic digits and decimals', () => {
+    expect(values('1000')).toEqual([1000])
+    expect(values('٣٥٠٠')).toEqual([3500])
+    expect(values('2,5 كيلو')).toEqual([2.5])
+    expect(values('3 500')).toEqual([3500])
+  })
+  it('French numbers mixed in', () => {
+    expect(values('cinq mille')).toEqual([5000])
+    expect(values('deux cents')).toEqual([200])
+    expect(values('vingt-cinq')).toEqual([25])
+  })
+  it('several numbers in one sentence, in order', () => {
+    expect(values('ماتولي خمسة فالليل وثلاثة فالنهار')).toEqual([5, 3])
+    expect(values('شريت ربعة شكاير الشكارة بثلاثة آلاف وخمسمية')).toEqual([4, 3500])
+  })
+  it('notes the million / old franc / centime units for checking', () => {
+    expect(parseNumberWords('زوج مليون')[0]).toMatchObject({ value: 2, unitHint: 'million' })
+    expect(parseNumberWords('ألف فرنك')[0]).toMatchObject({ value: 1000, unitHint: 'franc' })
+    expect(parseNumberWords('خمسين ألف سنتيم')[0]).toMatchObject({ value: 50000, unitHint: 'centime' })
+  })
+  it('words that only look like numbers are not numbers', () => {
+    expect(values('الواحد بمية دينار')).toEqual([100])
+    expect(values('كوطة')).toEqual([])
+  })
+})
+
+describe('digits next to words', () => {
+  it('a digit then a number word are two numbers', () => {
+    expect(values('الكوطة 1 تسعمية وخمسين')).toEqual([1, 950])
+    expect(values('20 ألف')).toEqual([20000])
+  })
+})

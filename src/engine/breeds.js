@@ -41,6 +41,7 @@ export function normalizeName(s) {
     .replace(/ى/g, 'ي')
     .replace(/ة/g, 'ه')
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[،؛؟!?;:,."«»()]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }
