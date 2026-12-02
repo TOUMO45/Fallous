@@ -68,6 +68,9 @@ export default {
       voided: 'ملغاة',
       voidWarning: 'تبقى العملية ظاهرة كملغاة في السجل، وتُعاد الحسابات.',
       latest: 'آخر العمليات',
+      search: 'البحث في العمليات',
+      kind: 'نوع العملية',
+      count: '{n} عملية',
     },
     conflicts: {
       review: 'مراجعة التعارض',
@@ -146,6 +149,9 @@ export default {
       voided: 'Annulée',
       voidWarning: "L'opération reste visible comme annulée et les calculs sont refaits.",
       latest: 'Dernières opérations',
+      search: 'Rechercher des opérations',
+      kind: "Type d'opération",
+      count: '{n} opération(s)',
     },
     conflicts: {
       review: 'Vérifier le conflit',

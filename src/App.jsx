@@ -18,6 +18,10 @@ import Money from './pages/Money.jsx'
 import NotifyBridge from './components/NotifyBridge.jsx'
 import Reports from './pages/Reports.jsx'
 import ReportView from './pages/ReportView.jsx'
+import AuditLog from './pages/AuditLog.jsx'
+import NotSaved from './pages/NotSaved.jsx'
+import Conflicts from './pages/Conflicts.jsx'
+import Records from './pages/Records.jsx'
 
 function Loading() {
   const { t } = useI18n()
@@ -48,6 +52,10 @@ function FarmApp() {
           <Route path="/reports" element={<Reports />} />
           <Route path="/reports/batch/:id" element={<ReportView />} />
           <Route path="/reports/period" element={<ReportView />} />
+          <Route path="/audit" element={<AuditLog />} />
+          <Route path="/not-saved" element={<NotSaved />} />
+          <Route path="/conflicts" element={<Conflicts />} />
+          <Route path="/records" element={<Records />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </Layout>

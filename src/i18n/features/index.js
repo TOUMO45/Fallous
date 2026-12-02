@@ -12,8 +12,9 @@ import alerts from './alerts.js'
 import voice from './voice.js'
 import dashboard from './dashboard.js'
 import report from './report.js'
+import settings from './settings.js'
 
-export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard, report]
+export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard, report, settings]
 
 // Deep merge: two feature files may add keys to the same section.
 export function mergeDeep(...objs) {

@@ -1,21 +1,28 @@
-import { LogOut, Languages } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { LogOut, Languages, History, CloudOff, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useFarm } from '../data/useFarm.jsx'
 import { formatPhone } from '../auth/phone.js'
 import { Button, Choice } from '../components/ui/index.jsx'
 import NotifyCard from '../components/NotifyCard.jsx'
+import { FarmCard, LimitsCard, TemplatesCard, BreedsCard, MembersCard, BackupCard } from '../components/settings/SettingsCards.jsx'
 
-// Settings. Task 23 adds breeds, templates, limits, members and backup.
 export default function Settings() {
   const { t, lang, setLang } = useI18n()
   const { user, signOut, isDemo } = useAuth()
-  const { farm, role } = useFarm()
+  const { farm, role, can } = useFarm()
+  const Chevron = lang === 'ar' ? ChevronLeft : ChevronRight
+  const links = [
+    can.seesMoney && { to: '/audit', icon: History, label: t('audit.title') },
+    { to: '/records', icon: Search, label: t('records.search') },
+    { to: '/not-saved', icon: CloudOff, label: t('notSaved.title') },
+  ].filter(Boolean)
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{t('nav.settings')}</h1>
-      <section className="card space-y-2">
+      <section className="card space-y-1">
         <p className="font-bold">{farm?.name}</p>
         <p className="text-sm text-ink-soft">{t(`roles.${role}`)} · {user?.displayName}
           {user?.phone && <span className="num"> · {formatPhone(user.phone)}</span>}
@@ -27,6 +34,19 @@ export default function Settings() {
           value={lang} onChange={setLang} options={[{ value: 'ar', label: t('lang.ar') }, { value: 'fr', label: t('lang.fr') }]} />
       </section>
       <NotifyCard />
+      {can.owner && <FarmCard />}
+      {can.owner && <MembersCard />}
+      {can.owner && <BreedsCard />}
+      {can.owner && <TemplatesCard />}
+      {can.owner && <LimitsCard />}
+      {can.owner && <BackupCard />}
+      <section className="card divide-y divide-ink/10">
+        {links.map(({ to, icon: Icon, label }) => (
+          <Link key={to} to={to} className="flex items-center gap-3 py-3 min-h-tap">
+            <Icon className="w-5 h-5 text-leaf-600" /><span className="grow font-semibold">{label}</span><Chevron className="w-5 h-5 text-ink-faint" />
+          </Link>
+        ))}
+      </section>
       {!isDemo && <Button variant="soft" icon={LogOut} onClick={signOut} block>{t('auth.logout')}</Button>}
     </div>
   )
