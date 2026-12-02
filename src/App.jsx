@@ -14,6 +14,7 @@ import BatchDetail from './pages/BatchDetail.jsx'
 import Settings from './pages/Settings.jsx'
 import Feed from './pages/Feed.jsx'
 import DailyRound from './pages/DailyRound.jsx'
+import Money from './pages/Money.jsx'
 
 function Loading() {
   const { t } = useI18n()
@@ -39,6 +40,7 @@ function FarmApp() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/feed" element={<Feed />} />
           <Route path="/round" element={<DailyRound />} />
+          <Route path="/money" element={<Money />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </Layout>

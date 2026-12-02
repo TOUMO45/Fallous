@@ -3,6 +3,7 @@
 import { replayFeed } from './feed.js'
 import { batchEvents } from './events.js'
 import { replayBatch, batchStatus } from './batch.js'
+import { debts } from './debts.js'
 
 export function computeFarm(data, { asOf, settings, withMoney }) {
   const ops = data.ops || []
@@ -17,5 +18,5 @@ export function computeFarm(data, { asOf, settings, withMoney }) {
     result.status = batchStatus(result, batch)
     batches[batch.id] = result
   }
-  return { asOf, feed, batches }
+  return { asOf, feed, batches, debts: withMoney ? debts({ money }, asOf) : null }
 }

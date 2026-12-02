@@ -6,6 +6,7 @@
 import { toC, splitAllocation } from '../engine/money.js'
 import { validateBatchDates, dateForDay } from '../engine/dates.js'
 import { checkCount } from '../engine/checks.js'
+import { saleTotals } from '../engine/debts.js'
 
 export const DEFAULT_SETTINGS = {
   notifyHour: 8,
@@ -248,6 +249,54 @@ export function buildRound(rows, date, roundIds = {}) {
   }
   if (!writes.length) fail('round.nothing')
   return writes
+}
+
+export const SALE_KINDS = ['head', 'liveKg', 'slaughterKg']
+
+// A sale: the count (op, seen by workers) and the money (prices, buyer) with
+// the same id, written together. The weight is the weighed weight — an
+// estimate is never put in its place.
+export function buildSale(form) {
+  const id = form.id || newId()
+  if (!form.batchId) fail('feed.err.batch')
+  if (!SALE_KINDS.includes(form.kind)) fail('sale.err.kind')
+  const count = countOrFail(form.count, form.live)
+  const byKg = form.kind !== 'head'
+  if (byKg && !(Number(form.weightKg) > 0)) fail('sale.err.weight')
+  if (form.unitPrice == null || form.unitPrice === '' || !(Number(form.unitPrice) > 0)) fail('sale.err.price')
+  const unitPriceC = toC(form.unitPrice)
+  const discountC = toC(form.discount || 0)
+  const { grossC, netC } = saleTotals({ kind: form.kind, count, weightKg: form.weightKg, unitPriceC, discountC })
+  if (netC < 0) fail('sale.err.discount')
+  return [
+    { col: 'ops', id, data: { type: 'sale', batchId: form.batchId, count, kind: form.kind, date: form.date } },
+    { col: 'money', id, data: clean({
+      type: 'sale', batchId: form.batchId, kind: form.kind, count, weightKg: byKg ? Number(form.weightKg) : undefined,
+      unitPriceC, grossC, discountC, netC, sellingCostsC: toC(form.sellingCosts || 0),
+      buyer: form.buyer, buyerPhone: form.buyerPhone, dueDate: form.dueDate, note: form.note,
+      withdrawalAcknowledged: form.withdrawalAcknowledged || undefined, date: form.date,
+    }) },
+    ...paymentWrite({ id: form.paymentId, direction: 'in', againstId: id, amount: Number(form.paidNow || 0), date: form.date }),
+  ]
+}
+
+// Settling a debt (collection from a customer, payment to a supplier or worker).
+export function buildPayment({ id, againstId, direction, amount, date, method, dueC }) {
+  if (!againstId) fail('payment.err.target')
+  if (!(Number(amount) > 0)) fail('payment.err.amount')
+  if (dueC != null && toC(amount) > dueC) fail('payment.err.overDue')
+  return paymentWrite({ id, direction, againstId, amount: Number(amount), date, method })
+}
+
+export function buildOtherIncome(form) {
+  const id = form.id || newId()
+  if (!form.batchId) fail('feed.err.batch')
+  if (!String(form.label || '').trim()) fail('income.err.label')
+  if (!(Number(form.total) > 0)) fail('payment.err.amount')
+  return [
+    { col: 'money', id, data: clean({ type: 'otherIncome', batchId: form.batchId, label: form.label.trim(), totalC: toC(form.total), buyer: form.buyer, dueDate: form.dueDate, note: form.note, date: form.date }) },
+    ...paymentWrite({ direction: 'in', againstId: id, amount: Number(form.paidNow || 0), date: form.date }),
+  ]
 }
 
 export { splitAllocation }
