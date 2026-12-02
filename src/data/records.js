@@ -308,6 +308,22 @@ export function buildScheduleItem(form, batch) {
   }) }]
 }
 
+// A treatment actually given (buying a medicine is not giving it). The
+// withdrawal period is typed from the leaflet or the vet; empty = unknown.
+export function buildTreatment(form) {
+  if (!form.batchId) fail('feed.err.batch')
+  if (!String(form.product || '').trim()) fail('treatment.err.product')
+  if (!form.startDate || !form.lastUseDate) fail('treatment.err.dates')
+  if (form.lastUseDate < form.startDate) fail('treatment.err.dates')
+  const v = form.withdrawalValue
+  const withdrawal = v == null || v === '' ? null : { value: Number(v), unit: form.withdrawalUnit === 'hours' ? 'hours' : 'days' }
+  return [{ col: 'ops', id: form.id || newId(), data: clean({
+    type: 'treatment', batchId: form.batchId, product: form.product.trim(), reason: form.reason,
+    startDate: form.startDate, lastUseDate: form.lastUseDate, lastUseTime: form.lastUseTime,
+    withdrawal, withdrawalSource: form.withdrawalSource, vet: form.vet, expenseId: form.expenseId, date: form.date || form.startDate,
+  }) }]
+}
+
 export const SALE_KINDS = ['head', 'liveKg', 'slaughterKg']
 
 // A sale: the count (op, seen by workers) and the money (prices, buyer) with

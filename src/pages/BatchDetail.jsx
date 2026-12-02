@@ -18,6 +18,7 @@ import SalesTab from '../components/batch/SalesTab.jsx'
 import ClosingSheet from '../components/ClosingSheet.jsx'
 import GrowthTab from '../components/batch/GrowthTab.jsx'
 import HealthTab from '../components/batch/HealthTab.jsx'
+import ReadinessCard from '../components/ReadinessCard.jsx'
 import { Confirm } from '../components/ui/index.jsx'
 
 const DAILY_TYPES = new Set(['mortality', 'exit', 'weight', 'feedIssue', 'feedReturn', 'feedLeft', 'feedDamage', 'healthNote'])
@@ -101,6 +102,7 @@ export default function BatchDetail() {
               </>
             )}
           </div>
+          {batch.status !== 'closed' && <ReadinessCard readiness={r.readiness} />}
           {can.seesMoney && r.flags.includes('feedCostUnknown') && <Notice tone="warn" icon={AlertTriangle}>{t('money.feedCostUnknown')}</Notice>}
           {can.seesMoney && r.flags.includes('feedCostEstimated') && <Notice tone="info">{t('money.feedCostEstimated')}</Notice>}
           <div className="grid grid-cols-2 gap-2">
@@ -135,7 +137,12 @@ export default function BatchDetail() {
         </div>
       )}
       {tab === 'growth' && <GrowthTab batch={batch} result={r} />}
-      {tab === 'health' && <HealthTab batch={batch} result={r} />}
+      {tab === 'health' && (
+        <HealthTab batch={batch} result={r}>
+          <ReadinessCard readiness={r.readiness} />
+          {available('treatment') && batch.status !== 'closed' && <Button variant="soft" onClick={() => open('treatment', { batchId: batch.id })}>{t('treatment.add')}</Button>}
+        </HealthTab>
+      )}
       {tab === 'money' && can.seesMoney && <MoneyTab batch={batch} result={r} />}
       {tab === 'sales' && can.seesMoney && <SalesTab batch={batch} result={r} />}
 

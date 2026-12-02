@@ -5,6 +5,7 @@ import { batchEvents } from './events.js'
 import { replayBatch, batchStatus } from './batch.js'
 import { debts } from './debts.js'
 import { performance, growth } from './performance.js'
+import { readiness } from './readiness.js'
 
 export function computeFarm(data, { asOf, settings, withMoney }) {
   const ops = data.ops || []
@@ -16,8 +17,13 @@ export function computeFarm(data, { asOf, settings, withMoney }) {
     const events = batchEvents(batch.id, { batch, ops, money, feedOpCost: feed.opCost, withMoney })
     const result = replayBatch(events, { withMoney })
     result.feed = feed.perBatch[batch.id] || {}
-    result.status = batchStatus(result, batch)
     const weights = ops.filter((o) => o.batchId === batch.id && o.type === 'weight' && !o.voided)
+    result.readiness = readiness({
+      batch, result, weights, settings, asOf,
+      treatments: ops.filter((o) => o.batchId === batch.id && o.type === 'treatment' && !o.voided),
+      healthNotes: ops.filter((o) => o.batchId === batch.id && o.type === 'healthNote' && !o.voided),
+    })
+    result.status = batchStatus(result, batch, result.readiness)
     result.growth = growth(weights, batch)
     result.performance = performance({
       batch, result, feedBatch: result.feed, weights,

@@ -22,6 +22,10 @@ export default {
       receipt: 'وصل البيع',
       estimate: 'تقديري: {n} × {avg} = {kg}',
       weightConfirm: 'نعم، هذا هو الوزن من الميزان',
+      withdrawalUntil: 'مدة انتظار الدواء مستمرة حتى {date}.',
+      withdrawalLive: 'هذه الطيور ليست جاهزة للذبح قبل انتهاء المدة. أخبر المشتري.',
+      withdrawalSlaughter: 'لا تُذبح هذه الطيور قبل انتهاء مدة الانتظار.',
+      withdrawalAck: 'أعلم أن مدة الانتظار مستمرة',
       err: {
         kind: 'اختر طريقة البيع.',
         weight: 'اكتب الوزن الفعلي من الميزان.',
@@ -75,6 +79,10 @@ export default {
       receipt: 'Bon de vente',
       estimate: 'Estimé : {n} × {avg} = {kg}',
       weightConfirm: 'Oui, c’est le poids de la balance',
+      withdrawalUntil: "Délai d'attente en cours jusqu'au {date}.",
+      withdrawalLive: "Ces sujets ne sont pas aptes à l'abattage avant la fin du délai. Informez l'acheteur.",
+      withdrawalSlaughter: "Ces sujets ne doivent pas être abattus avant la fin du délai d'attente.",
+      withdrawalAck: "Je sais que le délai d'attente est en cours",
       err: {
         kind: 'Choisissez le mode de vente.',
         weight: 'Saisissez le poids réel de la balance.',

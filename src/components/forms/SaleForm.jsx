@@ -33,6 +33,8 @@ export default function SaleForm({ open, onClose, onSave, ctx = {}, settings }) 
   const save = () => run(() => [
     ...buildSale({ ...f, id, live, withdrawalAcknowledged: gate.withdrawalAcknowledged }),
     ...photoWrites(id, photos, f.date),
+    // selling while a withdrawal runs is allowed only knowingly, and kept in the audit
+    ...(gate.withdrawalAcknowledged ? [{ col: 'audit', id: `${id}-wd`, data: { action: 'create', col: 'ops', recordId: id, reason: 'withdrawalAcknowledged', date: f.date } }] : []),
   ], { summaryKey: 'kind.sale' })
 
   return (
