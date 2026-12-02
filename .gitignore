@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-demo/
+.env
+.env.local
+*.log
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+service-account*.json
+.firebase-account
+.superpowers/

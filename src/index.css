@@ -1,0 +1,25 @@
+@import '@fontsource/cairo/400.css';
+@import '@fontsource/cairo/600.css';
+@import '@fontsource/cairo/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-cream text-ink font-sans antialiased; font-size: 16px; }
+  input, select, textarea { font-size: 16px; } /* no zoom on phones */
+  /* Numbers, phone numbers and amounts always read left to right, also inside Arabic text */
+  .num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  .card { @apply bg-white rounded-2xl shadow-card p-4; }
+  .input {
+    @apply w-full min-h-tap rounded-xl border border-ink/20 bg-white px-3 py-2 text-ink
+           focus:outline-none focus:ring-2 focus:ring-leaf-400 focus:border-leaf-400;
+  }
+  .label { @apply block text-sm font-semibold text-ink-soft mb-1; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+}
