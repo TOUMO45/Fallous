@@ -1,5 +1,5 @@
 // العربية — اللغة الافتراضية. كل مفتاح هنا يجب أن يوجد في fr.js (اختبار tests/i18n.test.js).
-import features from "./features/index.js"
+import features, { mergeDeep } from "./features/index.js"
 
 const core = {
   app: {
@@ -138,4 +138,4 @@ const core = {
   },
 }
 
-export default { ...core, ...Object.assign({}, ...features.map((f) => f.ar)) }
+export default mergeDeep(core, ...features.map((f) => f.ar))

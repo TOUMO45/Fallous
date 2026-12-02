@@ -7,6 +7,7 @@ import { Empty, Button, Notice } from '../components/ui/index.jsx'
 import { Link } from 'react-router-dom'
 import { missingDays } from '../engine/feedPlan.js'
 import DebtReminders from '../components/DebtReminders.jsx'
+import AlertsPanel from '../components/AlertsPanel.jsx'
 import { useActions } from '../components/ActionHost.jsx'
 
 export default function Home() {
@@ -21,6 +22,7 @@ export default function Home() {
       {roundMissing && (
         <Link to="/round" className="block"><Notice tone="warn" title={t('round.missingToday')}>{t('round.intro')}</Notice></Link>
       )}
+      <AlertsPanel />
       <DebtReminders />
       <section className="space-y-2">
         <h2 className="text-lg font-bold">{t('home.actions')}</h2>

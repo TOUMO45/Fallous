@@ -8,5 +8,17 @@ import sales from './sales.js'
 import closing from './closing.js'
 import growth from './growth.js'
 import health from './health.js'
+import alerts from './alerts.js'
 
-export default [batch, farm, money, finance, daily, sales, closing, growth, health]
+export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts]
+
+// Deep merge: two feature files may add keys to the same section.
+export function mergeDeep(...objs) {
+  const out = {}
+  for (const o of objs) {
+    for (const [k, v] of Object.entries(o || {})) {
+      out[k] = v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' ? mergeDeep(out[k], v) : v
+    }
+  }
+  return out
+}

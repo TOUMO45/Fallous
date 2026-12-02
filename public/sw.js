@@ -43,9 +43,53 @@ self.addEventListener('fetch', (event) => {
   )
 })
 
-// Notifications (Task 17): opening a notification goes to the page it names.
+// Notifications. The open app saves the plan of reminders in this cache;
+// in the background (periodic sync, Android Chrome with the app installed)
+// the worker shows those that are due. Opening one never marks it done.
+const NOTIFY_CACHE = 'fallous-notify'
+const NOTIFY_KEY = '/__fallous/notify.json'
+const algiers = (d = new Date()) => ({
+  date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d),
+  hour: Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Algiers', hour: '2-digit', hour12: false }).format(d)) % 24,
+})
+async function readPlan() {
+  const res = await (await caches.open(NOTIFY_CACHE)).match(NOTIFY_KEY)
+  return res ? res.json() : { plan: [], shown: [] }
+}
+async function writePlan(state) {
+  await (await caches.open(NOTIFY_CACHE)).put(NOTIFY_KEY, new Response(JSON.stringify(state), { headers: { 'Content-Type': 'application/json' } }))
+}
+async function showDueInBackground() {
+  const state = await readPlan()
+  const now = algiers()
+  const shown = new Set(state.shown || [])
+  const due = (state.plan || []).filter((p) => !shown.has(p.id) && (p.date < now.date || (p.date === now.date && now.hour >= p.hour)))
+  for (const n of due) {
+    await self.registration.showNotification(n.title, { body: n.body, tag: n.id, lang: n.lang, dir: n.dir, icon: '/icons/icon-192.png', data: { to: n.to, id: n.id, actions: { record: n.to, show: n.to } }, actions: n.actions || [] })
+    shown.add(n.id)
+  }
+  if (due.length) await writePlan({ ...state, shown: [...shown] })
+}
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'fallous-check') event.waitUntil(showDueInBackground())
+})
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
+  if (event.action === 'later') {
+    // «تذكيري لاحقًا»: show it again in two hours (not done, not cancelled).
+    event.waitUntil(readPlan().then((state) => {
+      const id = event.notification.data?.id
+      const now = algiers()
+      const snooze = { date: now.date, hour: Math.min(23, now.hour + 2) }
+      return writePlan({
+        plan: (state.plan || []).map((p) => (p.id === id ? { ...p, ...snooze } : p)),
+        shown: (state.shown || []).filter((x) => x !== id),
+        snoozed: { ...(state.snoozed || {}), [id]: snooze },
+      })
+    }))
+    return
+  }
   const to = (event.action && event.notification.data?.actions?.[event.action]) || event.notification.data?.to || '/'
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {

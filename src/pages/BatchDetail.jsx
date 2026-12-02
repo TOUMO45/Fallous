@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ArrowLeft, AlertTriangle } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm, live } from '../data/useFarm.jsx'
@@ -30,7 +30,8 @@ export default function BatchDetail() {
   const { t, lang, num, date } = useI18n()
   const { data, engine, can, asOf, settings, store } = useFarm()
   const { open, available } = useActions()
-  const [tab, setTab] = useState('summary')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState(params.get('tab') || 'summary')
   const [closing, setClosing] = useState(false)
   const [accepting, setAccepting] = useState(false)
   const batch = data.batches.find((b) => b.id === id)

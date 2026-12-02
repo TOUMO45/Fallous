@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { useFarm } from '../data/useFarm.jsx'
 import { formatPhone } from '../auth/phone.js'
 import { Button, Choice } from '../components/ui/index.jsx'
+import NotifyCard from '../components/NotifyCard.jsx'
 
 // Settings. Task 23 adds breeds, templates, limits, members and backup.
 export default function Settings() {
@@ -25,6 +26,7 @@ export default function Settings() {
         <Choice label={<span className="inline-flex items-center gap-1"><Languages className="w-4 h-4" />{t('lang.choose')}</span>}
           value={lang} onChange={setLang} options={[{ value: 'ar', label: t('lang.ar') }, { value: 'fr', label: t('lang.fr') }]} />
       </section>
+      <NotifyCard />
       {!isDemo && <Button variant="soft" icon={LogOut} onClick={signOut} block>{t('auth.logout')}</Button>}
     </div>
   )

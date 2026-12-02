@@ -1,5 +1,5 @@
 // Français. Chaque clé ici doit exister dans ar.js (test tests/i18n.test.js).
-import features from "./features/index.js"
+import features, { mergeDeep } from "./features/index.js"
 
 const core = {
   app: {
@@ -138,4 +138,4 @@ const core = {
   },
 }
 
-export default { ...core, ...Object.assign({}, ...features.map((f) => f.fr)) }
+export default mergeDeep(core, ...features.map((f) => f.fr))

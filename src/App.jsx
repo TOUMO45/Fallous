@@ -15,6 +15,7 @@ import Settings from './pages/Settings.jsx'
 import Feed from './pages/Feed.jsx'
 import DailyRound from './pages/DailyRound.jsx'
 import Money from './pages/Money.jsx'
+import NotifyBridge from './components/NotifyBridge.jsx'
 
 function Loading() {
   const { t } = useI18n()
@@ -32,6 +33,7 @@ function FarmApp() {
   if (!hasFarm) return <Onboarding />
   return (
     <ActionHost>
+      <NotifyBridge />
       <Layout farmName={farm?.name} syncBar={<SyncBar outbox={outbox} />} showMoney={can.seesMoney} banner={IS_DEMO ? <DemoBanner /> : null}>
         <Routes>
           <Route path="/" element={<Home />} />

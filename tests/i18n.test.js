@@ -40,3 +40,10 @@ describe('formatting', () => {
     expect(formatDate('2026-12-02', 'ar')).toBe('02/12/2026')
   })
 })
+
+describe('feature files', () => {
+  it('two files adding to the same section both keep their keys', () => {
+    expect(translate(ar, 'debts.later')).toBe('ذكّرني لاحقًا')
+    expect(translate(ar, 'debts.overdueAlert', { n: 2 })).toContain('2')
+  })
+})
