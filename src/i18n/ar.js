@@ -1,5 +1,7 @@
 // العربية — اللغة الافتراضية. كل مفتاح هنا يجب أن يوجد في fr.js (اختبار tests/i18n.test.js).
-export default {
+import features from "./features/index.js"
+
+const core = {
   app: {
     name: 'فلّوس',
     tagline: 'من أول يوم… حتى تعرف مصروفك وربحك',
@@ -48,6 +50,7 @@ export default {
     yesterday: 'البارح',
     demoBanner: 'بيانات تجريبية — ليست بياناتك',
     reasonNeeded: 'اكتب السبب أولًا.',
+    saveFailed: 'لم يُحفظ. أعد المحاولة.',
   },
   nav: {
     home: 'الرئيسية',
@@ -131,3 +134,5 @@ export default {
     choose: 'اللغة',
   },
 }
+
+export default { ...core, ...Object.assign({}, ...features.map((f) => f.ar)) }

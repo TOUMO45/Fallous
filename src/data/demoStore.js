@@ -81,7 +81,7 @@ export function createDemoStore({ uid, key = 'fallous.demo', initial } = {}) {
       if (!old) throw new Error('record.notFound')
       state.cols[col][id] = { ...old, voided: { by: uid, at: now(), reason: reason.trim() } }
       state.cols.audit = state.cols.audit || {}
-      state.cols.audit[newId()] = { action, col, recordId: id, reason: reason.trim(), by: uid, at: now(), date: old.date, createdBy: uid, createdAt: now(), seq: nextSeq() }
+      state.cols.audit[action === 'undo' ? `undo_${id}` : newId()] = { action, col, recordId: id, reason: reason.trim(), by: uid, at: now(), date: old.date, createdBy: uid, createdAt: now(), seq: nextSeq() }
       persist(); emit(col); emit('audit')
     },
 

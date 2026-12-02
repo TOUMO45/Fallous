@@ -1,5 +1,7 @@
 // Français. Chaque clé ici doit exister dans ar.js (test tests/i18n.test.js).
-export default {
+import features from "./features/index.js"
+
+const core = {
   app: {
     name: 'Fallous',
     tagline: 'Dès le premier jour… pour connaître vos dépenses et votre bénéfice',
@@ -48,6 +50,7 @@ export default {
     yesterday: 'Hier',
     demoBanner: 'Données de démonstration — pas vos données',
     reasonNeeded: "Indiquez d'abord le motif.",
+    saveFailed: "Non enregistré. Réessayez.",
   },
   nav: {
     home: 'Accueil',
@@ -131,3 +134,5 @@ export default {
     choose: 'Langue',
   },
 }
+
+export default { ...core, ...Object.assign({}, ...features.map((f) => f.fr)) }

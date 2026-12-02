@@ -84,10 +84,10 @@ export function AmountInput({ label, hint, error, value, onChange, unit, placeho
   }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Field label={label} hint={hint} error={error} htmlFor={id}>
-      <div className="relative">
-        <input id={id} inputMode="decimal" className={`input num ${unit ? 'pe-14' : ''}`} value={text} placeholder={placeholder}
+      <div className="flex items-stretch gap-1.5">
+        <input id={id} inputMode="decimal" className="input text-start tabular-nums min-w-0" value={text} placeholder={placeholder}
           onChange={(e) => { setText(e.target.value); onChange?.(parseAmountInput(e.target.value)) }} {...rest} />
-        {unit && <span className="absolute inset-y-0 end-3 flex items-center text-sm text-ink-faint pointer-events-none">{unit}</span>}
+        {unit && <span className="shrink-0 flex items-center px-1 text-sm font-semibold text-ink-faint">{unit}</span>}
       </div>
     </Field>
   )

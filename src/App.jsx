@@ -1,25 +1,55 @@
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
+import SyncBar from './components/SyncBar.jsx'
+import { ActionHost } from './components/ActionHost.jsx'
 import { AuthProvider, useAuth } from './auth/AuthContext.jsx'
+import { FarmProvider, useFarm } from './data/useFarm.jsx'
+import { IS_DEMO } from './data/firebase.js'
 import { useI18n } from './i18n/I18nProvider.jsx'
 import Login from './pages/Login.jsx'
+import Onboarding from './pages/Onboarding.jsx'
+import Home from './pages/Home.jsx'
+import Batches from './pages/Batches.jsx'
+import BatchDetail from './pages/BatchDetail.jsx'
+import Settings from './pages/Settings.jsx'
 
-function Placeholder() {
+function Loading() {
   const { t } = useI18n()
-  return <h1 className="text-2xl font-bold">{t('home.title')}</h1>
+  return <p className="p-8 text-center text-ink-soft">{t('common.loading')}</p>
+}
+
+function DemoBanner() {
+  const { t } = useI18n()
+  return <div className="bg-corn-500 text-ink text-center text-sm font-bold py-1">{t('common.demoBanner')}</div>
+}
+
+function FarmApp() {
+  const { loading, hasFarm, farm, outbox, can } = useFarm()
+  if (loading) return <Loading />
+  if (!hasFarm) return <Onboarding />
+  return (
+    <ActionHost>
+      <Layout farmName={farm?.name} syncBar={<SyncBar outbox={outbox} />} showMoney={can.seesMoney} banner={IS_DEMO ? <DemoBanner /> : null}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/batches" element={<Batches />} />
+          <Route path="/batches/:id" element={<BatchDetail />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </Layout>
+    </ActionHost>
+  )
 }
 
 function Gate() {
   const { user, loading } = useAuth()
-  const { t } = useI18n()
-  if (loading) return <p className="p-8 text-center text-ink-soft">{t('common.loading')}</p>
+  if (loading) return <Loading />
   if (!user) return <Login />
   return (
-    <Layout>
-      <Routes>
-        <Route path="*" element={<Placeholder />} />
-      </Routes>
-    </Layout>
+    <FarmProvider>
+      <FarmApp />
+    </FarmProvider>
   )
 }
 

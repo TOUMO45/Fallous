@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "fallous-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "demo", "--", "--strictPort"],
+      "port": 5190
+    },
+    {
+      "name": "fallous-emulator",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:emulator", "--", "--strictPort"],
+      "port": 5191
+    }
+  ]
+}

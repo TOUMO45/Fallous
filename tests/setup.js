@@ -1,1 +1,1 @@
-// Shared test setup. Keep empty unless every test needs it.
+import '@testing-library/jest-dom/vitest'

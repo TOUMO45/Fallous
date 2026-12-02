@@ -1,0 +1,53 @@
+// Opens any entry form from anywhere: useActions().open('mortality', { batchId }).
+// Forms are registered in FORMS; a button for a kind with no form is never shown
+// (no dead buttons). Each form gets { open, onClose, ctx, onSave } where
+// onSave(writes, meta) commits them through the farm's store and offers «تراجع».
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { useFarm } from '../data/useFarm.jsx'
+import BatchForm from './forms/BatchForm.jsx'
+import UndoToast from './UndoToast.jsx'
+
+const ActionsContext = createContext(null)
+
+// kind → { component, needs: 'manage' | 'dailyEntry' }
+export const FORMS = {
+  newBatch: { component: BatchForm, needs: 'manage' },
+}
+
+export function ActionHost({ children }) {
+  const farm = useFarm()
+  const [current, setCurrent] = useState(null) // { kind, ctx }
+  const [lastSaved, setLastSaved] = useState(null)
+
+  const open = useCallback((kind, ctx = {}) => setCurrent({ kind, ctx }), [])
+  const close = useCallback(() => setCurrent(null), [])
+  const available = useCallback((kind) => Boolean(FORMS[kind]) && Boolean(farm.can?.[FORMS[kind].needs]), [farm.can])
+
+  const onSave = useCallback(async (writes, meta = {}) => {
+    await farm.store.commit(writes, meta)
+    setLastSaved({ writes, meta, at: Date.now() })
+  }, [farm.store])
+
+  const value = useMemo(() => ({ open, close, available }), [open, close, available])
+  const Form = current && FORMS[current.kind]?.component
+
+  const nextNumber = 1 + Math.max(0, ...farm.data.batches.map((b) => Number(b.number) || 0))
+  const breeds = farm.data.breeds.length ? farm.data.breeds : undefined
+
+  return (
+    <ActionsContext.Provider value={value}>
+      {children}
+      {Form && (
+        <Form open onClose={close} ctx={current.ctx} onSave={onSave}
+          settings={farm.settings} breeds={breeds} nextNumber={nextNumber} />
+      )}
+      <UndoToast saved={lastSaved} onDone={() => setLastSaved(null)} />
+    </ActionsContext.Provider>
+  )
+}
+
+export function useActions() {
+  const ctx = useContext(ActionsContext)
+  if (!ctx) throw new Error('useActions must be used inside ActionHost')
+  return ctx
+}

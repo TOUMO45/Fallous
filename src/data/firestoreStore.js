@@ -99,7 +99,8 @@ export function createFirestoreStore({ farmId, uid, outbox }) {
       needReason(reason)
       const batch = writeBatch(db)
       batch.update(docRef(col, id), { voided: { by: uid, at: serverTimestamp(), reason: reason.trim() } })
-      const auditId = newId()
+      // An undo has a fixed audit id so the rules can require it (firestore.rules)
+      const auditId = action === 'undo' ? `undo_${id}` : newId()
       batch.set(docRef('audit', auditId), {
         action, col, recordId: id, reason: reason.trim(), by: uid, at: serverTimestamp(),
         createdBy: uid, createdAt: serverTimestamp(), seq: Date.now(),
