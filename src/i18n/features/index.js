@@ -5,5 +5,6 @@ import money from './money.js'
 import finance from './finance.js'
 import daily from './daily.js'
 import sales from './sales.js'
+import closing from './closing.js'
 
-export default [batch, farm, money, finance, daily, sales]
+export default [batch, farm, money, finance, daily, sales, closing]

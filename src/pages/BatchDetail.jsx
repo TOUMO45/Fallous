@@ -12,6 +12,11 @@ import { breedLabel } from '../engine/breeds.js'
 import { dayN, hatchDateOf } from '../engine/dates.js'
 import { mortalityStats } from '../engine/checks.js'
 import { formatDZD } from '../engine/money.js'
+import { closedDrift, closingSnapshot } from '../engine/closing.js'
+import MoneyTab from '../components/batch/MoneyTab.jsx'
+import SalesTab from '../components/batch/SalesTab.jsx'
+import ClosingSheet from '../components/ClosingSheet.jsx'
+import { Confirm } from '../components/ui/index.jsx'
 
 const DAILY_TYPES = new Set(['mortality', 'exit', 'weight', 'feedIssue', 'feedReturn', 'feedLeft', 'feedDamage', 'healthNote'])
 const STATUS_TONE = { raising: 'ok', nearTarget: 'info', partSold: 'warn', soldOut: 'neutral', closed: 'neutral', conflict: 'alert' }
@@ -20,9 +25,11 @@ const STATUS_TONE = { raising: 'ok', nearTarget: 'info', partSold: 'warn', soldO
 export default function BatchDetail() {
   const { id } = useParams()
   const { t, lang, num, date } = useI18n()
-  const { data, engine, can, asOf, settings } = useFarm()
+  const { data, engine, can, asOf, settings, store } = useFarm()
   const { open, available } = useActions()
   const [tab, setTab] = useState('summary')
+  const [closing, setClosing] = useState(false)
+  const [accepting, setAccepting] = useState(false)
   const batch = data.batches.find((b) => b.id === id)
   const r = engine.batches[id]
   const stats = useMemo(() => (batch ? mortalityStats(data.ops, batch, asOf, settings) : null), [batch, data.ops, asOf, settings])
@@ -38,7 +45,9 @@ export default function BatchDetail() {
   const tabs = [
     { value: 'summary', label: t('batchTabs.summary') },
     { value: 'daily', label: t('batchTabs.daily') },
+    ...(can.seesMoney ? [{ value: 'money', label: t('batchTabs.money') }, { value: 'sales', label: t('batchTabs.sales') }] : []),
   ]
+  const drift = closedDrift(batch, r)
 
   return (
     <div className="space-y-4">
@@ -63,6 +72,13 @@ export default function BatchDetail() {
       )}
       {stats?.alert && <Notice tone="warn" title={t('alert.mortalityReview')}>{t('mortality.dailyRate')}: {pct(stats.dailyRatePct)}</Notice>}
 
+      {batch.status === 'closed' && (
+        <Notice tone="info" title={t('closing.closedOn', { date: date(batch.closing?.date) })}>{t('closing.after')}</Notice>
+      )}
+      {drift && (
+        <Notice tone="warn" title={t('closing.drift', { cost: formatDZD(drift.costDeltaC, { lang }), profit: formatDZD(drift.profitDeltaC, { lang }) })}
+          action={can.owner && <Button variant="soft" onClick={() => setAccepting(true)}>{t('closing.accept')}</Button>} />
+      )}
       {batch.status !== 'closed' && <BigActions ctx={{ batchId: batch.id }} />}
 
       <Tabs value={tab} onChange={setTab} tabs={tabs} />
@@ -114,7 +130,23 @@ export default function BatchDetail() {
           </div>
         </div>
       )}
-      {live(data.batches).length === 0 && null}
+      {tab === 'money' && can.seesMoney && <MoneyTab batch={batch} result={r} />}
+      {tab === 'sales' && can.seesMoney && <SalesTab batch={batch} result={r} />}
+
+      {can.owner && batch.status !== 'closed' && (
+        <Button variant="soft" block onClick={() => setClosing(true)}>{t('closing.open')}</Button>
+      )}
+      {closing && <ClosingSheet open onClose={() => setClosing(false)} batch={batch} result={r} />}
+      <Confirm open={accepting} title={t('closing.accept')} needReason
+        message={drift ? t('closing.drift', { cost: formatDZD(drift.costDeltaC, { lang }), profit: formatDZD(drift.profitDeltaC, { lang }) }) : ''}
+        onCancel={() => setAccepting(false)}
+        onConfirm={async (reason) => {
+          setAccepting(false)
+          const prev = batch.closing || {}
+          await store.edit('batches', batch.id, {
+            closing: { ...prev, snapshot: closingSnapshot(r, prev.date || asOf), acceptedAdjustments: [...(prev.acceptedAdjustments || []), { date: asOf, ...drift, reason }] },
+          }, reason, { closing: prev })
+        }} />
     </div>
   )
 }

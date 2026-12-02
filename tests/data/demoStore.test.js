@@ -61,3 +61,17 @@ describe('demo store (same interface as the Firestore store)', () => {
     expect(store.snapshot('ops')).toHaveLength(0)
   })
 })
+
+describe('linkedRecords', async () => {
+  const { linkedRecords } = await import('../../src/components/RecordList.jsx')
+  const data = {
+    ops: [{ id: 's1', type: 'sale' }],
+    money: [{ id: 's1', type: 'sale' }, { id: 'p1', type: 'payment', againstId: 's1' }, { id: 'p2', type: 'payment', againstId: 's1', voided: { reason: 'x' } }],
+  }
+  it('voiding a sale also voids its money half and its payments', () => {
+    expect(linkedRecords({ id: 's1', type: 'sale' }, 'ops', data, true)).toEqual([['ops', 's1'], ['money', 's1'], ['money', 'p1']])
+  })
+  it('a worker (no money) only voids the record itself', () => {
+    expect(linkedRecords({ id: 's1', type: 'sale' }, 'ops', data, false)).toEqual([['ops', 's1']])
+  })
+})

@@ -32,9 +32,25 @@ export function describeRecord(r, t, num, lang) {
   }
 }
 
+// A sale and a feed purchase are two records with one id (count/quantity in
+// ops, prices in money); payments hang on a sale or a bill. Taking one back
+// takes back all of them, so the books never disagree.
+const PAIRED = new Set(['sale', 'feedIn', 'feedPurchase'])
+export function linkedRecords(record, col, data, seesMoney) {
+  const out = [[col, record.id]]
+  if (PAIRED.has(record.type) && seesMoney) {
+    const other = col === 'ops' ? 'money' : 'ops'
+    if ((data[other] || []).some((r) => r.id === record.id && !r.voided)) out.push([other, record.id])
+  }
+  if (seesMoney) {
+    for (const p of (data.money || []).filter((m) => m.type === 'payment' && m.againstId === record.id && !m.voided)) out.push(['money', p.id])
+  }
+  return out
+}
+
 export default function RecordList({ records, col = 'ops', empty }) {
   const { t, num, lang, date } = useI18n()
-  const { store, user, can, settings } = useFarm()
+  const { store, user, can, settings, data } = useFarm()
   const [target, setTarget] = useState(null) // { record, action }
   const sorted = [...records].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.seq || 0) - (a.seq || 0))
 
@@ -72,7 +88,8 @@ export default function RecordList({ records, col = 'ops', empty }) {
         onConfirm={async (reason) => {
           const { record, action } = target
           setTarget(null)
-          await store.voidRecord(col, record.id, action === 'undo' ? t('undo.reason') : reason, action)
+          const why = action === 'undo' ? t('undo.reason') : reason
+          for (const [c, id] of linkedRecords(record, col, data, can.seesMoney)) await store.voidRecord(c, id, why, action)
         }} />
     </>
   )
