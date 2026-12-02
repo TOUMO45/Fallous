@@ -4,8 +4,8 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| Unit, engine, data, UI, voice, reports, full journey | `npm test` | 37 files, **312 / 312 passed** |
-| Firestore security rules (emulator) | `npm run test:rules` | **23 / 23 passed** |
+| Unit, engine, data, UI, voice, reports, full journey | `npm test` | 41 files, **332 / 332 passed** |
+| Firestore security rules (emulator) | `npm run test:rules` | **27 / 27 passed** |
 | Voice parser corpus (typed Darija / French sentences) | part of `npm test` | **62 / 62 understood (100 %)** — see [voice-corpus-results.md](voice-corpus-results.md) |
 
 `tests/journey.test.js` runs the whole cycle of requirements §21 through the same builders, store and
@@ -47,6 +47,16 @@ Screenshots: [screenshots/](screenshots/).
 2. **Sign-up or sign-in after a sign-out on the same phone failed («حدث خطأ»).** Sign-out wiped the cache
    and also threw away the Firebase app, which cannot be created twice. Fix: keep the app and sign-in,
    recreate only the data cache. Test: `tests/data/firebaseSignOut.test.js`.
+
+## Final review (fresh reviewer, whole branch)
+
+One critical and seven important findings, all fixed with a failing test first: undoing a sale, a feed
+purchase or a new batch was refused by the server for the second half; signing out could lose saves not yet
+sent (now warned); the closed-batch profit was readable by workers (moved to the money records); «3.500» and
+«250.000» were read as 3,5 and 250 in money fields; costs paid before the chicks arrived were counted as
+«after the birds left»; feed handed out before its purchase was entered was never priced; a reception date in
+the future was accepted; invite codes could be reused and a removed member stayed on «loading». A new test
+checks that every translation key used by the code exists in Arabic and French.
 
 ## Not tested
 
