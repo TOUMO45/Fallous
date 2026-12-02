@@ -47,6 +47,7 @@ export default {
     today: "Aujourd'hui",
     yesterday: 'Hier',
     demoBanner: 'Données de démonstration — pas vos données',
+    reasonNeeded: "Indiquez d'abord le motif.",
   },
   nav: {
     home: 'Accueil',

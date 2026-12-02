@@ -47,6 +47,7 @@ export default {
     today: 'اليوم',
     yesterday: 'البارح',
     demoBanner: 'بيانات تجريبية — ليست بياناتك',
+    reasonNeeded: 'اكتب السبب أولًا.',
   },
   nav: {
     home: 'الرئيسية',
