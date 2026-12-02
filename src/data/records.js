@@ -226,4 +226,28 @@ export function buildHealthNote(form) {
   return [{ col: 'ops', id: form.id || newId(), data: clean({ type: 'healthNote', batchId: form.batchId, text: form.text.trim(), needsReview: Boolean(form.needsReview), date: form.date }) }]
 }
 
+// «جولة اليوم»: one screen for all open batches. Each batch's lines become
+// their own records (ids `<roundId>-<batch>-<what>`), so a retry rewrites the
+// same documents and an empty batch writes nothing.
+export function buildRound(rows, date, roundIds = {}) {
+  const writes = []
+  for (const row of rows) {
+    const base = roundIds[row.batchId] || (roundIds[row.batchId] = newId())
+    const deaths = ['day', 'night', 'unknown'].map((p) => [p, Number(row[p]) || 0]).filter(([, n]) => n > 0)
+    const total = deaths.reduce((s, [, n]) => s + n, 0)
+    if (total > 0) {
+      const err = checkCount({ count: total, live: row.live })
+      if (err) fail(err, { live: row.live })
+    }
+    for (const [period, count] of deaths) {
+      writes.push({ col: 'ops', id: `${base}-${row.batchId}-m-${period}`, data: { type: 'mortality', batchId: row.batchId, count, period, date, linkId: base } })
+    }
+    if (Number(row.feedKg) > 0 && row.feedType) {
+      writes.push({ col: 'ops', id: `${base}-${row.batchId}-f`, data: { type: 'feedIssue', batchId: row.batchId, feedType: row.feedType, kg: Number(row.feedKg), date } })
+    }
+  }
+  if (!writes.length) fail('round.nothing')
+  return writes
+}
+
 export { splitAllocation }

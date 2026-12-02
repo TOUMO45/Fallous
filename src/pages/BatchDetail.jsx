@@ -1,33 +1,54 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowRight, ArrowLeft } from 'lucide-react'
+import { ArrowRight, ArrowLeft, AlertTriangle } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
-import { useFarm } from '../data/useFarm.jsx'
-import { Tabs, Stat, Empty } from '../components/ui/index.jsx'
+import { useFarm, live } from '../data/useFarm.jsx'
+import { Tabs, Stat, Empty, Notice, Badge, Button } from '../components/ui/index.jsx'
 import BigActions from '../components/BigActions.jsx'
+import DayCalendar from '../components/DayCalendar.jsx'
+import RecordList from '../components/RecordList.jsx'
+import { useActions } from '../components/ActionHost.jsx'
 import { breedLabel } from '../engine/breeds.js'
-import { dayN, hatchDateOf, todayAlgiers } from '../engine/dates.js'
+import { dayN, hatchDateOf } from '../engine/dates.js'
+import { mortalityStats } from '../engine/checks.js'
+import { formatDZD } from '../engine/money.js'
 
-// One batch: summary first, then tabs. Later tasks fill the daily, health,
-// money and sales tabs.
+const DAILY_TYPES = new Set(['mortality', 'exit', 'weight', 'feedIssue', 'feedReturn', 'feedLeft', 'feedDamage', 'healthNote'])
+const STATUS_TONE = { raising: 'ok', nearTarget: 'info', partSold: 'warn', soldOut: 'neutral', closed: 'neutral', conflict: 'alert' }
+
+// One batch: what matters first (status, live, cost per bird), then tabs.
 export default function BatchDetail() {
   const { id } = useParams()
   const { t, lang, num, date } = useI18n()
-  const { data } = useFarm()
+  const { data, engine, can, asOf, settings } = useFarm()
+  const { open, available } = useActions()
   const [tab, setTab] = useState('summary')
   const batch = data.batches.find((b) => b.id === id)
+  const r = engine.batches[id]
+  const stats = useMemo(() => (batch ? mortalityStats(data.ops, batch, asOf, settings) : null), [batch, data.ops, asOf, settings])
   const Back = lang === 'ar' ? ArrowRight : ArrowLeft
 
-  if (!batch) return <Empty>{t('common.loading')}</Empty>
+  if (!batch || !r) return <Empty>{t('common.loading')}</Empty>
   const breed = data.breeds.find((b) => b.id === batch.breedId)
-  const n = dayN(batch, todayAlgiers())
+  const n = dayN(batch, asOf)
+  const money = (c, d = 0) => formatDZD(c, { lang, decimals: d })
+  const ops = data.ops.filter((o) => o.batchId === id)
+  const pct = (v) => (v == null ? t('common.notComputable') : `${num(v, 2)} %`)
+
+  const tabs = [
+    { value: 'summary', label: t('batchTabs.summary') },
+    { value: 'daily', label: t('batchTabs.daily') },
+  ]
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Link to="/batches" className="min-h-tap min-w-[48px] inline-flex items-center justify-center rounded-xl hover:bg-ink/5" aria-label={t('common.back')}><Back className="w-5 h-5" /></Link>
-        <div>
-          <h1 className="text-xl font-bold">{batch.name}</h1>
+        <div className="grow min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl font-bold">{batch.name}</h1>
+            <Badge tone={STATUS_TONE[r.status]}>{t(`status.${r.status}`)}</Badge>
+          </div>
           <p className="text-sm text-ink-soft">
             {breedLabel(breed, lang, batch.breedVersion, batch.breedOtherName)}
             {n != null && <> · <span className="num">{t('batch.dayN', { n })}</span></>}
@@ -35,18 +56,65 @@ export default function BatchDetail() {
         </div>
       </div>
 
-      <BigActions ctx={{ batchId: batch.id }} />
+      {r.status === 'conflict' && (
+        <Notice tone="alert" title={t('status.conflict')} action={can.owner && <Link to="/conflicts" className="font-bold underline">{t('conflicts.review')}</Link>}>
+          {t('money.conflictHidden')}
+        </Notice>
+      )}
+      {stats?.alert && <Notice tone="warn" title={t('alert.mortalityReview')}>{t('mortality.dailyRate')}: {pct(stats.dailyRatePct)}</Notice>}
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'summary', label: t('batchTabs.summary') }]} />
+      {batch.status !== 'closed' && <BigActions ctx={{ batchId: batch.id }} />}
+
+      <Tabs value={tab} onChange={setTab} tabs={tabs} />
 
       {tab === 'summary' && (
-        <div className="grid grid-cols-2 gap-2">
-          <Stat label={t('batch.received_short')} value={num(batch.received)} />
-          <Stat label={t('batch.receivedDate')} value={date(batch.receivedDate)} />
-          <Stat label={t('batch.hatchDate')} value={date(hatchDateOf(batch))} sub={t('batch.dayNumbering')} />
-          {batch.supplier && <Stat label={t('batch.supplier')} value={batch.supplier} />}
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label={t('batch.live')} value={num(r.live)} sub={`${t('batch.received_short')}: ${num(r.received)}`} />
+            <Stat label={t('batch.dead')} value={num(r.dead.total)} sub={`${t('mortality.cumulative')}: ${pct(r.mortalityPct)}`} />
+            <Stat label={t('batch.sold')} value={num(r.sold)} />
+            {r.exited > 0 && <Stat label={t('batch.exited')} value={num(r.exited)} />}
+            {can.seesMoney && (
+              <>
+                <Stat label={t('money.perBird')} value={r.perBirdC == null ? t('common.notComputable') : money(r.perBirdC, 2)} tone="ok" />
+                <Stat label={t('money.productionCost')} value={money(r.productionCostC)} sub={t('money.productionCostHint')} />
+              </>
+            )}
+          </div>
+          {can.seesMoney && r.flags.includes('feedCostUnknown') && <Notice tone="warn" icon={AlertTriangle}>{t('money.feedCostUnknown')}</Notice>}
+          {can.seesMoney && r.flags.includes('feedCostEstimated') && <Notice tone="info">{t('money.feedCostEstimated')}</Notice>}
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label={t('batch.receivedDate')} value={date(batch.receivedDate)} />
+            <Stat label={t('batch.hatchDate')} value={date(hatchDateOf(batch))} sub={t('batch.dayNumbering')} />
+            {batch.supplier && <Stat label={t('batch.supplier')} value={batch.supplier} />}
+            {batch.house && <Stat label={t('batch.house')} value={batch.house} />}
+          </div>
         </div>
       )}
+
+      {tab === 'daily' && stats && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Stat label={t('mortality.today')} value={num(stats.today)}
+              sub={`${t('mortality.day')} ${num(stats.todayBy.day)} · ${t('mortality.night')} ${num(stats.todayBy.night)} · ${t('mortality.unknown')} ${num(stats.todayBy.unknown)}`} />
+            <Stat label={t('mortality.dailyRate')} value={pct(stats.dailyRatePct)} />
+            <Stat label={t('mortality.total')} value={num(stats.total)}
+              sub={`${t('mortality.day')} ${num(stats.day)} · ${t('mortality.night')} ${num(stats.night)} · ${t('mortality.unknown')} ${num(stats.unknown)}`} />
+            <Stat label={t('mortality.cumulative')} value={pct(stats.cumulativePct)} />
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            {available('healthNote') && <Button variant="soft" onClick={() => open('healthNote', { batchId: id })}>{t('health.noteTitle')}</Button>}
+            {available('exit') && <Button variant="soft" onClick={() => open('exit', { batchId: id })}>{t('exit.title')}</Button>}
+            {available('feedMove') && <Button variant="soft" onClick={() => open('feedMove', { batchId: id, kind: 'feedLeft' })}>{t('feed.left')}</Button>}
+          </div>
+          <DayCalendar batch={batch} ops={data.ops} asOf={asOf} />
+          <div className="card">
+            <p className="font-bold mb-1">{t('records.latest')}</p>
+            <RecordList records={ops.filter((o) => DAILY_TYPES.has(o.type))} />
+          </div>
+        </div>
+      )}
+      {live(data.batches).length === 0 && null}
     </div>
   )
 }

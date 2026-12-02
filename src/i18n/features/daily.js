@@ -64,6 +64,14 @@ export default {
       weightLink: 'تسجيل وزن',
       saved: 'حُفظت الجولة',
     },
+    records: {
+      voided: 'ملغاة',
+      voidWarning: 'تبقى العملية ظاهرة كملغاة في السجل، وتُعاد الحسابات.',
+      latest: 'آخر العمليات',
+    },
+    conflicts: {
+      review: 'مراجعة التعارض',
+    },
     calendar: {
       title: 'أيام التسجيل',
       recorded: 'سُجّل',
@@ -133,6 +141,14 @@ export default {
       deaths: 'Mortalité',
       weightLink: 'Saisir un poids',
       saved: 'Tournée enregistrée',
+    },
+    records: {
+      voided: 'Annulée',
+      voidWarning: "L'opération reste visible comme annulée et les calculs sont refaits.",
+      latest: 'Dernières opérations',
+    },
+    conflicts: {
+      review: 'Vérifier le conflit',
     },
     calendar: {
       title: 'Jours de saisie',

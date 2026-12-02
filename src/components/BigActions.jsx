@@ -23,12 +23,19 @@ export default function BigActions({ ctx = {}, routes = {} }) {
   const { open, available } = useActions()
   const navigate = useNavigate()
   // `routes` says which page-based buttons exist yet: { dailyRound: true, report: true }
-  const shown = ITEMS.filter((it) => (it.route ? Boolean(routes[it.kind]) : available(it.kind)))
+  // A worker cannot buy feed: «إضافة علف» opens «صرف للكوطة» for them.
+  const feedFallback = !available('addFeed') && available('feedMove')
+  const shown = ITEMS.filter((it) => (it.route ? Boolean(routes[it.kind]) : available(it.kind) || (it.kind === 'addFeed' && feedFallback)))
+  const go = (kind, route) => {
+    if (route) return navigate(route)
+    if (kind === 'addFeed' && feedFallback) return open('feedMove', { ...ctx, kind: 'feedIssue' })
+    return open(kind, ctx)
+  }
 
   return (
     <div className="grid grid-cols-3 gap-2">
       {shown.map(({ kind, icon: Icon, tone, route }) => (
-        <button key={kind} type="button" onClick={() => (route ? navigate(route) : open(kind, ctx))}
+        <button key={kind} type="button" onClick={() => go(kind, route)}
           className={`${tone} rounded-2xl shadow-card min-h-[88px] p-2 flex flex-col items-center justify-center gap-1.5 text-center font-semibold text-sm active:scale-[.98] transition`}>
           <Icon className="w-7 h-7" aria-hidden="true" />
           <span className="leading-tight">{t(`actions.${kind}`)}</span>

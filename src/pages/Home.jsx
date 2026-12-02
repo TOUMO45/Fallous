@@ -3,20 +3,26 @@ import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm, live } from '../data/useFarm.jsx'
 import BigActions from '../components/BigActions.jsx'
 import BatchCard from '../components/BatchCard.jsx'
-import { Empty, Button } from '../components/ui/index.jsx'
+import { Empty, Button, Notice } from '../components/ui/index.jsx'
+import { Link } from 'react-router-dom'
+import { missingDays } from '../engine/feedPlan.js'
 import { useActions } from '../components/ActionHost.jsx'
 
 export default function Home() {
   const { t } = useI18n()
-  const { data, can, engine } = useFarm()
+  const { data, can, engine, asOf } = useFarm()
   const { open, available } = useActions()
   const batches = live(data.batches).filter((b) => b.status !== 'closed')
+  const roundMissing = can.dailyEntry && batches.some((b) => (engine.batches[b.id]?.live ?? 0) > 0 && missingDays(b, data.ops, asOf).includes(asOf))
 
   return (
     <div className="space-y-5">
+      {roundMissing && (
+        <Link to="/round" className="block"><Notice tone="warn" title={t('round.missingToday')}>{t('round.intro')}</Notice></Link>
+      )}
       <section className="space-y-2">
         <h2 className="text-lg font-bold">{t('home.actions')}</h2>
-        <BigActions routes={{ report: false, dailyRound: false }} />
+        <BigActions routes={{ report: false, dailyRound: can.dailyEntry }} />
       </section>
 
       <section className="space-y-2">
