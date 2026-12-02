@@ -1,0 +1,120 @@
+rules_version = '2';
+// Fallous — who may read and write what.
+//   farms/{farmId}                      the farm (owner writes)
+//   farms/{farmId}/members/{uid}        role: owner | worker | viewer
+//   farms/{farmId}/batches|schedule|breeds   owner writes, members read
+//   farms/{farmId}/ops                  counts/feed/health events; workers add some kinds
+//   farms/{farmId}/money                prices and payments; owner (and viewer if allowed)
+//   farms/{farmId}/audit                append-only log of edits and voids
+//   invites/{code}                      join a farm with a code from its owner
+//   users/{uid}                         which farm this person uses
+// Nothing that counts birds or money is ever deleted: it is voided with a reason.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function farmPath(f) { return /databases/$(database)/documents/farms/$(f); }
+    function memberPath(f, uid) { return /databases/$(database)/documents/farms/$(f)/members/$(uid); }
+    function isMember(f) { return signedIn() && exists(memberPath(f, me())); }
+    function role(f) { return get(memberPath(f, me())).data.role; }
+    function isOwner(f) { return isMember(f) && role(f) == 'owner'; }
+    function isWorker(f) { return isMember(f) && role(f) == 'worker'; }
+    function seesMoney(f) {
+      return isOwner(f) || (isMember(f) && role(f) == 'viewer' && get(farmPath(f)).data.settings.viewerSeesMoney == true);
+    }
+    function signedByMe() { return request.resource.data.createdBy == me(); }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function workerKinds() {
+      return ['mortality', 'weight', 'feedIssue', 'feedReturn', 'feedLeft', 'vaccination', 'treatment', 'healthNote'];
+    }
+
+    match /users/{uid} {
+      allow read, write: if signedIn() && me() == uid;
+    }
+
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && isOwner(request.resource.data.farmId)
+        && request.resource.data.createdBy == me()
+        && request.resource.data.role in ['worker', 'viewer'];
+      allow delete: if signedIn() && isOwner(resource.data.farmId);
+      allow update, list: if false;
+    }
+
+    match /farms/{farmId} {
+      allow read: if isMember(farmId);
+      allow create: if signedIn() && request.resource.data.ownerUid == me()
+        && getAfter(memberPath(farmId, me())).data.role == 'owner';
+      allow update: if isOwner(farmId) && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(farmId);
+        // the farm's creator makes themselves owner, in the same write as the farm
+        allow create: if signedIn() && uid == me() && (
+          (request.resource.data.role == 'owner' && getAfter(farmPath(farmId)).data.ownerUid == me())
+          || (request.resource.data.role in ['worker', 'viewer']
+              && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode))
+              && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.farmId == farmId
+              && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.role == request.resource.data.role
+              && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time)
+        );
+        allow update, delete: if isOwner(farmId) && uid != me();
+      }
+
+      match /batches/{id} {
+        allow read: if isMember(farmId);
+        allow create, update: if isOwner(farmId);
+        allow delete: if false;
+      }
+      match /schedule/{id} {
+        allow read: if isMember(farmId);
+        allow create, update: if isOwner(farmId);
+        allow delete: if false;
+      }
+      match /breeds/{id} {
+        allow read: if isMember(farmId);
+        allow create, update: if isOwner(farmId);
+        allow delete: if false;
+      }
+
+      match /ops/{id} {
+        allow read: if isMember(farmId);
+        allow create: if signedByMe() && (
+          isOwner(farmId)
+          || (isWorker(farmId) && request.resource.data.type in workerKinds())
+        );
+        allow update: if (isOwner(farmId) && request.resource.data.get('createdBy', null) == resource.data.get('createdBy', null))
+          || (isWorker(farmId)
+              && resource.data.createdBy == me()
+              && onlyChanges(['voided'])
+              && request.time < resource.data.createdAt + duration.value(5, 'm')
+              && existsAfter(/databases/$(database)/documents/farms/$(farmId)/audit/$('undo_' + id)));
+        allow delete: if false;
+      }
+
+      match /money/{id} {
+        allow read: if seesMoney(farmId);
+        allow create: if isOwner(farmId) && signedByMe();
+        allow update: if isOwner(farmId) && request.resource.data.get('createdBy', null) == resource.data.get('createdBy', null);
+        allow delete: if false;
+      }
+
+      match /audit/{id} {
+        allow read: if seesMoney(farmId);
+        allow create: if signedByMe() && (
+          isOwner(farmId)
+          || (isWorker(farmId) && id == 'undo_' + request.resource.data.recordId && request.resource.data.action == 'undo')
+        );
+        allow update, delete: if false;
+      }
+
+      match /attachments/{id} {
+        allow read: if isMember(farmId);
+        allow create: if signedByMe() && (isOwner(farmId) || isWorker(farmId));
+        allow update, delete: if false;
+      }
+    }
+  }
+}
