@@ -90,6 +90,7 @@ export default function BatchDetail() {
           action={can.owner && <Button variant="soft" onClick={() => setAccepting(true)}>{t('closing.accept')}</Button>} />
       )}
       {batch.status !== 'closed' && <BigActions ctx={{ batchId: batch.id }} />}
+      {can.seesMoney && <Link to={`/reports/batch/${batch.id}`} className="block"><Button variant="soft" block>{t('actions.report')}</Button></Link>}
 
       <Tabs value={tab} onChange={setTab} tabs={tabs} />
 

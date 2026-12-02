@@ -28,7 +28,7 @@ export default function Home() {
       <DebtReminders />
       <section className="space-y-2">
         <h2 className="text-lg font-bold">{t('home.actions')}</h2>
-        <BigActions routes={{ report: false, dailyRound: can.dailyEntry }} />
+        <BigActions routes={{ report: true, dailyRound: can.dailyEntry }} />
       </section>
 
       <section className="space-y-2">

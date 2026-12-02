@@ -16,6 +16,8 @@ import Feed from './pages/Feed.jsx'
 import DailyRound from './pages/DailyRound.jsx'
 import Money from './pages/Money.jsx'
 import NotifyBridge from './components/NotifyBridge.jsx'
+import Reports from './pages/Reports.jsx'
+import ReportView from './pages/ReportView.jsx'
 
 function Loading() {
   const { t } = useI18n()
@@ -43,6 +45,9 @@ function FarmApp() {
           <Route path="/feed" element={<Feed />} />
           <Route path="/round" element={<DailyRound />} />
           <Route path="/money" element={<Money />} />
+          <Route path="/reports" element={<Reports />} />
+          <Route path="/reports/batch/:id" element={<ReportView />} />
+          <Route path="/reports/period" element={<ReportView />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </Layout>
