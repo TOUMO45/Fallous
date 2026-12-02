@@ -9,10 +9,22 @@
 
 const RANK = { receive: 0, cost: 1, otherIncome: 2, mortality: 3, exit: 3, sale: 3 }
 
+// A cost paid before the chicks arrive (litter, heating the shed) counts from
+// the reception day: it is part of the birds' cost, not a cost after they left.
 export function sortEvents(events) {
-  return events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1
+  const received = events.find((e) => e.kind === 'receive')?.date
+  const when = (e) => (received && e.kind !== 'receive' && e.date < received && (e.kind === 'cost' || e.kind === 'otherIncome') ? received : e.date)
+  return events.sort((x, y) => {
+    const a = { ...x, date: when(x) }
+    const b = { ...y, date: when(y) }
+    return byDateThenKind(a, b)
+  })
+}
+
+function byDateThenKind(a, b) {
+  return (a.date < b.date ? -1 : a.date > b.date ? 1
     : RANK[a.kind] !== RANK[b.kind] ? RANK[a.kind] - RANK[b.kind]
-      : (a.seq || 0) - (b.seq || 0)))
+      : (a.seq || 0) - (b.seq || 0))
 }
 
 export function batchEvents(batchId, { batch, ops = [], money = [], feedOpCost = new Map(), withMoney = true }) {

@@ -20,9 +20,13 @@ export function normalizeDigits(s) {
 
 // What a person typed → a number, or null. Accepts «٣٥٠٠», «3 500», «3.500,00»,
 // «315,79», «315.79», «1,250.5». Negative and text are refused.
-export function parseAmountInput(input) {
+// `money`: a single «.» or «,» followed by exactly three digits is a thousands
+// mark («3.500», «250.000» DA), since centimes have two digits. Not for
+// weights, where «1.250» kg is 1,25.
+export function parseAmountInput(input, { money = false } = {}) {
   let s = normalizeDigits(input).replace(/[\s  ]/g, '').replace(/(دج|da|dzd)$/i, '')
   if (!s || !/^[\d.,]+$/.test(s)) return null
+  if (money && /^[1-9]\d{0,2}[.,]\d{3}$/.test(s)) return Number(s.replace(/[.,]/, ''))
   const lastComma = s.lastIndexOf(',')
   const lastDot = s.lastIndexOf('.')
   if (lastComma >= 0 && lastDot >= 0) {

@@ -53,6 +53,9 @@ describe('validateBatchDates', () => {
   })
   it('accepts good dates', () => {
     expect(validateBatchDates({ receivedDate: '2026-12-03', ageDayAtReception: 1 })).toBe(null)
+    // a year typo (2027) would give «day −360»: refused when today is known
+    expect(validateBatchDates({ receivedDate: '2027-12-03', ageDayAtReception: 1 }, '2026-12-03')).toBe('batch.err.receivedFuture')
+    expect(validateBatchDates({ receivedDate: '2026-12-03', ageDayAtReception: 1 }, '2026-12-03')).toBe(null)
     expect(validateBatchDates({ receivedDate: '2026-12-03', hatchDate: '2026-12-02' })).toBe(null)
   })
 })

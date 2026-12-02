@@ -23,6 +23,11 @@ export const DEFAULT_SETTINGS = {
   whatsapp: '',
 }
 
+// The audit entry of an undo has a fixed id so the rules can require it. A
+// sale, a feed purchase and a batch keep one id in two collections, so the
+// collection is part of it.
+export const undoAuditId = (col, id) => `undo_${col}_${id}`
+
 export function newId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '').slice(0, 20)
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 12)
@@ -50,7 +55,7 @@ export function buildBatch(form, settings = DEFAULT_SETTINGS) {
   if (!posInt(form.received)) fail('batch.err.received')
   if (!(Number(form.unitPrice) >= 0) || form.unitPrice === '' || form.unitPrice == null) fail('batch.err.unitPrice')
   if (!form.breedId) fail('batch.err.breed')
-  const dateErr = validateBatchDates(form)
+  const dateErr = validateBatchDates(form, form.today || null)
   if (dateErr) fail(dateErr)
 
   const received = Number(form.received)

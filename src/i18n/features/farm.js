@@ -17,6 +17,7 @@ export default {
       err: {
         badCode: 'هذا الرمز غير موجود. تحقق منه مع صاحب المزرعة.',
         expired: 'انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.',
+        used: 'هذا الرمز استُعمل من قبل. كل رمز يصلح لشخص واحد: اطلب رمزًا جديدًا.',
       },
     },
     roles: {
@@ -56,6 +57,7 @@ export default {
       err: {
         badCode: "Ce code n'existe pas. Vérifiez-le avec le responsable.",
         expired: 'Ce code a expiré. Demandez-en un nouveau.',
+        used: 'Ce code a déjà servi. Chaque code est pour une seule personne : demandez-en un nouveau.',
       },
     },
     roles: {

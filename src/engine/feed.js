@@ -21,7 +21,7 @@ const emptyType = () => ({
   purchasedBags: 0, purchasedKg: 0, purchasedC: 0, issuedKg: 0, returnedKg: 0,
   damagedStoreKg: 0, damagedStoreC: 0, stockKg: 0, stockValueC: 0, avgCPerKg: null, bagKg: null, low: false,
 })
-const emptyBatchType = () => ({ issuedKg: 0, returnedKg: 0, costC: 0, costEstimated: false, costUnknown: false, leftKg: null })
+const emptyBatchType = () => ({ issuedKg: 0, returnedKg: 0, costC: 0, costEstimated: false, costUnknown: false, unpricedKg: 0, leftKg: null })
 
 export function replayFeed({ ops = [], money = [] }, { feedLowBags = {}, bagKg = 50 } = {}) {
   const withMoney = money.length > 0
@@ -30,6 +30,7 @@ export function replayFeed({ ops = [], money = [] }, { feedLowBags = {}, bagKg =
   const perBatch = {}
   const opCost = new Map()
   const warnings = []
+  const unpriced = Object.fromEntries(FEED_TYPES.map((t) => [t, []])) // issued before any price
   const bt = (batchId, type) => {
     perBatch[batchId] = perBatch[batchId] || {}
     perBatch[batchId][type] = perBatch[batchId][type] || emptyBatchType()
@@ -49,6 +50,21 @@ export function replayFeed({ ops = [], money = [] }, { feedLowBags = {}, bagKg =
         s.stockKg += kg
         s.bagKg = Number(e.bagKg) || s.bagKg
         if (m) { s.purchasedC += m.totalC; s.stockValueC += m.totalC }
+        // Feed handed out before any price was known is priced by this
+        // purchase: its value leaves the store and goes to that batch.
+        if (m && kg > 0) {
+          const perKg = m.totalC / kg
+          for (const u of unpriced[e.feedType].splice(0)) {
+            const costC = u.kg * perKg
+            opCost.set(u.id, { costC, estimated: true })
+            const b = bt(u.batchId, e.feedType)
+            b.costC += costC
+            b.unpricedKg -= u.kg
+            b.costUnknown = b.unpricedKg > 1e-9
+            b.costEstimated = true
+            s.stockValueC -= costC
+          }
+        }
         if (s.stockKg > 0 && m) s.avgCPerKg = s.stockValueC / s.stockKg
         break
       }
@@ -66,8 +82,10 @@ export function replayFeed({ ops = [], money = [] }, { feedLowBags = {}, bagKg =
         if (cost.costC != null) s.stockValueC -= cost.costC
         if (Math.abs(s.stockKg) < 1e-9) { s.stockKg = 0; s.stockValueC = 0 }
         opCost.set(e.id, cost)
-        if (cost.costC == null) b.costUnknown = true
-        else b.costC += cost.costC
+        if (cost.costC == null) {
+          b.costUnknown = true
+          if (withMoney) { b.unpricedKg += kg; unpriced[e.feedType].push({ id: e.id, batchId: e.batchId, kg }) }
+        } else b.costC += cost.costC
         if (cost.estimated) b.costEstimated = true
         break
       }

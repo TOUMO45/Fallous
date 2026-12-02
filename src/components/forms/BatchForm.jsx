@@ -38,6 +38,7 @@ export default function BatchForm({ open, onClose, onSave, settings, breeds = BU
         name: f.name.trim() || t('batch.defaultName', { n: String(f.number).padStart(2, '0') }),
         hatchDate: f.knowHatch ? f.hatchDate : null,
         ageDayAtReception: f.knowHatch ? null : f.ageDayAtReception,
+        today,
       }, settings)
       setBusy(true)
       await onSave(writes, { summaryKey: 'kind.batch' })

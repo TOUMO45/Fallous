@@ -10,7 +10,7 @@ import {
 } from '../src/data/records.js'
 import { computeFarm } from '../src/engine/index.js'
 import { vaccineAlerts } from '../src/engine/vaccines.js'
-import { closingChecklist, canClose, closingSnapshot } from '../src/engine/closing.js'
+import { closingChecklist, canClose, closingWrites } from '../src/engine/closing.js'
 import { buildBatchReport } from '../src/reports/reportData.js'
 import { summarize } from '../src/engine/summary.js'
 import { toC } from '../src/engine/money.js'
@@ -132,7 +132,10 @@ describe('full journey (requirements §21)', () => {
     const list = closingChecklist({ result: r, batchId: 'b1', batchFeed: r.feed, debts: f.debts, unallocatedCount: 1 })
     expect(canClose(list)).toBe(true)
     expect(Math.abs(r.realizedProfitC - (r.salesNetC + r.otherIncomeC - (r.productionCostC + r.sellingCostsC)))).toBeLessThanOrEqual(1)
-    await store.edit('batches', 'b1', { status: 'closed', closing: { date: day(47), snapshot: closingSnapshot(r, day(47)), acceptedAdjustments: [] } }, 'إغلاق الدورة')
+    const w = closingWrites({ id: 'b1' }, r, day(47))
+    await store.commit([w.money])
+    await store.edit('batches', 'b1', w.batchPatch, 'إغلاق الدورة')
+    expect(JSON.stringify(data().batches.find((x) => x.id === 'b1'))).not.toMatch(/netProfitC|snapshot/)
     expect(vaccineAlerts(data().batches, data().schedule, data().ops, farm(day(48)).batches, day(48))).toEqual([])
     expect(store.snapshot('audit').some((a) => a.action === 'edit' && a.col === 'batches')).toBe(true)
   })

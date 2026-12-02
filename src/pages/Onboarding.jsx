@@ -6,7 +6,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { Button, TextInput, Notice } from '../components/ui/index.jsx'
 
 // First visit after sign-up: create my farm, or join one with a code from its owner.
-export default function Onboarding() {
+export default function Onboarding({ removed = false }) {
   const { t } = useI18n()
   const { user, signOut, isDemo } = useAuth()
   const { createFarm, joinFarm } = useFarm()
@@ -30,6 +30,7 @@ export default function Onboarding() {
           <h1 className="text-2xl font-bold">{t('onboarding.welcome', { name: user?.displayName || '' })}</h1>
           <p className="text-ink-soft">{t('onboarding.intro')}</p>
         </div>
+        {removed && <Notice tone="warn" title={t('removed.title')}>{t('removed.message')}</Notice>}
 
         {!mode && (
           <div className="space-y-3">

@@ -9,6 +9,7 @@ import { IS_DEMO } from './firebase.js'
 import { createDemoStore } from './demoStore.js'
 import { createOutbox } from './outbox.js'
 import { retryListen } from './retryListen.js'
+import { farmGate } from './farmGate.js'
 import { DEFAULT_SETTINGS, newId } from './records.js'
 import { BUILTIN_BREEDS } from '../engine/breeds.js'
 import { computeFarm } from '../engine/index.js'
@@ -36,7 +37,7 @@ export function FarmProvider({ children }) {
   const { user } = useAuth()
   const uid = user?.uid
   const [farmId, setFarmId] = useState(undefined) // undefined = loading, null = none yet
-  const [role, setRole] = useState(null)
+  const [role, setRole] = useState(undefined) // undefined = not known yet, null = not a member
   const [farm, setFarm] = useState(null)
   const [data, setData] = useState(EMPTY)
   const [store, setStore] = useState(null)
@@ -64,6 +65,7 @@ export function FarmProvider({ children }) {
   // 2. Role, farm doc and the store for that farm.
   useEffect(() => {
     if (IS_DEMO || !uid || !farmId) return undefined
+    setRole(undefined)
     let unsubs = []
     let alive = true
     Promise.all([import('firebase/firestore'), import('./firebase.js'), import('./firestoreStore.js')]).then(([fs, fb, fst]) => {
@@ -120,10 +122,12 @@ export function FarmProvider({ children }) {
     const clean = String(code || '').trim().toUpperCase()
     const inv = await fs.getDoc(fs.doc(db, 'invites', clean))
     if (!inv.exists()) throw Object.assign(new Error('onboarding.err.badCode'), { key: 'onboarding.err.badCode' })
-    const { farmId: target, role: r, expiresAt } = inv.data()
+    const { farmId: target, role: r, expiresAt, usedBy } = inv.data()
     if (expiresAt?.toMillis && expiresAt.toMillis() < Date.now()) throw Object.assign(new Error('x'), { key: 'onboarding.err.expired' })
+    if (usedBy) throw Object.assign(new Error('x'), { key: 'onboarding.err.used' })
     const b = fs.writeBatch(db)
     b.set(fs.doc(db, 'farms', target, 'members', uid), { role: r, name: name?.trim() || user?.displayName || '', inviteCode: clean })
+    b.update(fs.doc(db, 'invites', clean), { usedBy: uid }) // a code works once (firestore.rules)
     b.set(fs.doc(db, 'users', uid), { farmId: target })
     await b.commit()
   }, [uid, user])
@@ -133,7 +137,8 @@ export function FarmProvider({ children }) {
   const engine = useMemo(() => computeFarm(data, { asOf, settings, withMoney: can.seesMoney }), [data, asOf, settings, can.seesMoney])
 
   const value = useMemo(() => ({
-    loading: farmId === undefined || (farmId && (!role || !farm)),
+    loading: farmGate({ farmId, role, farm }) === 'loading',
+    removed: farmGate({ farmId, role, farm }) === 'removed',
     hasFarm: Boolean(farmId),
     farmId, farm, role, can, settings, data, engine, asOf, store, outbox, user, createFarm, joinFarm,
   }), [farmId, farm, role, can, settings, data, engine, asOf, store, outbox, user, createFarm, joinFarm])

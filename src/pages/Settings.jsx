@@ -1,17 +1,21 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LogOut, Languages, History, CloudOff, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Languages, History, CloudOff, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import SignOutButton from '../components/SignOutButton.jsx'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useFarm } from '../data/useFarm.jsx'
 import { formatPhone } from '../auth/phone.js'
-import { Button, Choice } from '../components/ui/index.jsx'
+import { Choice } from '../components/ui/index.jsx'
 import NotifyCard from '../components/NotifyCard.jsx'
 import { FarmCard, LimitsCard, TemplatesCard, BreedsCard, MembersCard, BackupCard, DemoCard } from '../components/settings/SettingsCards.jsx'
 
 export default function Settings() {
   const { t, lang, setLang } = useI18n()
   const { user, signOut, isDemo } = useAuth()
-  const { farm, role, can } = useFarm()
+  const { farm, role, can, outbox } = useFarm()
+  const [pending, setPending] = useState(0)
+  useEffect(() => outbox?.subscribe((list) => setPending(list.filter((e) => e.status === 'pending').length)), [outbox])
   const Chevron = lang === 'ar' ? ChevronLeft : ChevronRight
   const links = [
     can.seesMoney && { to: '/audit', icon: History, label: t('audit.title') },
@@ -48,7 +52,7 @@ export default function Settings() {
           </Link>
         ))}
       </section>
-      {!isDemo && <Button variant="soft" icon={LogOut} onClick={signOut} block>{t('auth.logout')}</Button>}
+      {!isDemo && <SignOutButton pendingCount={pending} onSignOut={signOut} />}
     </div>
   )
 }

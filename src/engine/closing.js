@@ -38,10 +38,28 @@ export function closingSnapshot(result, date) {
   }
 }
 
+// Closing a batch. Every member reads batches, so the batch itself only gets
+// «closed» and the date; the closed figures (profit, margin…) go to a money
+// record, which only those who see money can read (firestore.rules).
+export const closingId = (batchId) => `closing_${batchId}`
+
+export function closingWrites(batch, result, asOf) {
+  return {
+    batchPatch: { status: 'closed', closing: { date: asOf } },
+    money: { col: 'money', id: closingId(batch.id), data: { type: 'closing', batchId: batch.id, date: asOf, snapshot: closingSnapshot(result, asOf), acceptedAdjustments: [] } },
+  }
+}
+
+export function closingRecord(money = [], batchId) {
+  return money.find((m) => m.type === 'closing' && m.batchId === batchId && !m.voided) || null
+}
+
 // After closing, a late or corrected record moves the result. Shown with
 // «اعتماد التعديل» instead of changing the closed figures silently.
-export function closedDrift(batch, result) {
-  const snap = batch?.status === 'closed' ? batch.closing?.snapshot : null
+// `record`: the batch's closing record from money (null for those who do not
+// see money: they get no drift).
+export function closedDrift(batch, result, record) {
+  const snap = batch?.status === 'closed' ? record?.snapshot : null
   if (!snap || result.productionCostC == null || snap.productionCostC == null) return null
   const costDeltaC = result.productionCostC - snap.productionCostC
   const profitDeltaC = result.realizedProfitC - snap.netProfitC

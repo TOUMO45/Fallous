@@ -6,7 +6,7 @@ import {
   collection, doc, onSnapshot, writeBatch, serverTimestamp, getDocFromServer, setDoc,
 } from 'firebase/firestore'
 import { getDb, clearLocalData } from './firebase.js'
-import { newId } from './records.js'
+import { newId, undoAuditId } from './records.js'
 import { retryListen } from './retryListen.js'
 
 // After this long a save counts as "kept on the phone" even if the server has
@@ -102,7 +102,7 @@ export function createFirestoreStore({ farmId, uid, outbox }) {
       const batch = writeBatch(db)
       batch.update(docRef(col, id), { voided: { by: uid, at: serverTimestamp(), reason: reason.trim() } })
       // An undo has a fixed audit id so the rules can require it (firestore.rules)
-      const auditId = action === 'undo' ? `undo_${id}` : newId()
+      const auditId = action === 'undo' ? undoAuditId(col, id) : newId()
       batch.set(docRef('audit', auditId), {
         action, col, recordId: id, reason: reason.trim(), by: uid, at: serverTimestamp(),
         createdBy: uid, createdAt: serverTimestamp(), seq: Date.now(),

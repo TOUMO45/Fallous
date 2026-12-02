@@ -12,7 +12,7 @@ import { breedLabel } from '../engine/breeds.js'
 import { dayN, hatchDateOf } from '../engine/dates.js'
 import { mortalityStats } from '../engine/checks.js'
 import { formatDZD } from '../engine/money.js'
-import { closedDrift, closingSnapshot } from '../engine/closing.js'
+import { closedDrift, closingSnapshot, closingRecord } from '../engine/closing.js'
 import MoneyTab from '../components/batch/MoneyTab.jsx'
 import SalesTab from '../components/batch/SalesTab.jsx'
 import ClosingSheet from '../components/ClosingSheet.jsx'
@@ -57,7 +57,8 @@ export default function BatchDetail() {
     { value: 'health', label: t('batchTabs.health') },
     ...(can.seesMoney ? [{ value: 'money', label: t('batchTabs.money') }, { value: 'sales', label: t('batchTabs.sales') }] : []),
   ]
-  const drift = closedDrift(batch, r)
+  const closingRec = can.seesMoney ? closingRecord(data.money, batch.id) : null
+  const drift = closedDrift(batch, r, closingRec)
 
   return (
     <div className="space-y-4">
@@ -169,10 +170,10 @@ export default function BatchDetail() {
         onCancel={() => setAccepting(false)}
         onConfirm={async (reason) => {
           setAccepting(false)
-          const prev = batch.closing || {}
-          await store.edit('batches', batch.id, {
-            closing: { ...prev, snapshot: closingSnapshot(r, prev.date || asOf), acceptedAdjustments: [...(prev.acceptedAdjustments || []), { date: asOf, ...drift, reason }] },
-          }, reason, { closing: prev })
+          const prev = closingRec
+          await store.edit('money', prev.id, {
+            snapshot: closingSnapshot(r, prev.date || asOf), acceptedAdjustments: [...(prev.acceptedAdjustments || []), { date: asOf, ...drift, reason }],
+          }, reason, { snapshot: prev.snapshot, acceptedAdjustments: prev.acceptedAdjustments || [] })
         }} />
     </div>
   )

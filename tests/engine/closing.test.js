@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { closingChecklist, closingSnapshot, closedDrift } from '../../src/engine/closing.js'
+import { closingChecklist, closingSnapshot, closedDrift, closingWrites, closingRecord } from '../../src/engine/closing.js'
 import { toC } from '../../src/engine/money.js'
 
 const result = (over = {}) => ({
@@ -47,15 +47,31 @@ describe('closingSnapshot', () => {
   })
 })
 
-describe('closedDrift', () => {
-  it('a late invoice after closing shows how much the cost moved', () => {
-    const batch = { status: 'closed', closing: { snapshot: closingSnapshot(result(), '2027-01-10') } }
-    const later = result({ productionCostC: toC(21200), realizedProfitC: toC(8300) })
-    expect(closedDrift(batch, later)).toEqual({ costDeltaC: toC(1200), profitDeltaC: -toC(1200) })
+describe('closing writes: the profit stays with the money records (workers cannot read them)', () => {
+  it('the batch only gets «closed» and the date; the figures go to money/closing_<batch>', () => {
+    const w = closingWrites({ id: 'b1', status: 'soldOut' }, result(), '2027-01-10')
+    expect(w.batchPatch).toEqual({ status: 'closed', closing: { date: '2027-01-10' } })
+    expect(w.money).toMatchObject({ col: 'money', id: 'closing_b1', data: { type: 'closing', batchId: 'b1', date: '2027-01-10', acceptedAdjustments: [] } })
+    expect(w.money.data.snapshot.netProfitC).toBe(toC(9500))
+    expect(JSON.stringify(w.batchPatch)).not.toMatch(/C"|Pct/)
   })
-  it('nothing for an open batch or no change', () => {
-    expect(closedDrift({ status: 'open' }, result())).toBe(null)
-    const batch = { status: 'closed', closing: { snapshot: closingSnapshot(result(), '2027-01-10') } }
-    expect(closedDrift(batch, result())).toBe(null)
+  it('finds the closing record of a batch, not a voided one', () => {
+    const rec = { id: 'closing_b1', type: 'closing', batchId: 'b1', snapshot: {} }
+    expect(closingRecord([rec], 'b1')).toBe(rec)
+    expect(closingRecord([{ ...rec, voided: { reason: 'x' } }], 'b1')).toBe(null)
+  })
+})
+
+describe('closedDrift', () => {
+  const closed = { status: 'closed', closing: { date: '2027-01-10' } }
+  const rec = { snapshot: closingSnapshot(result(), '2027-01-10') }
+  it('a late invoice after closing shows how much the cost moved', () => {
+    const later = result({ productionCostC: toC(21200), realizedProfitC: toC(8300) })
+    expect(closedDrift(closed, later, rec)).toEqual({ costDeltaC: toC(1200), profitDeltaC: -toC(1200) })
+  })
+  it('nothing for an open batch, no change, or no closing record (a worker)', () => {
+    expect(closedDrift({ status: 'open' }, result(), rec)).toBe(null)
+    expect(closedDrift(closed, result(), rec)).toBe(null)
+    expect(closedDrift(closed, result({ productionCostC: toC(1) }), null)).toBe(null)
   })
 })

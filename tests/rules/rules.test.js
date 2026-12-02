@@ -97,14 +97,23 @@ describe('what a worker may write', () => {
 })
 
 describe('undo within 5 minutes', () => {
-  const undo = (uid, id) => {
+  const undo = (uid, id, col = 'ops') => {
     const db = as(uid)
     const b = writeBatch(db)
-    b.update(doc(db, path('ops', id)), { voided: { by: uid, at: serverTimestamp(), reason: 'undo' } })
-    b.set(doc(db, path('audit', `undo_${id}`)), { action: 'undo', col: 'ops', recordId: id, reason: 'undo', by: uid, at: serverTimestamp(), createdBy: uid, createdAt: serverTimestamp() })
+    b.update(doc(db, path(col, id)), { voided: { by: uid, at: serverTimestamp(), reason: 'undo' } })
+    b.set(doc(db, path('audit', `undo_${col}_${id}`)), { action: 'undo', col, recordId: id, reason: 'undo', by: uid, at: serverTimestamp(), createdBy: uid, createdAt: serverTimestamp() })
     return b.commit()
   }
   it('a worker undoes their own fresh record', async () => { await assertSucceeds(undo('worker', 'fresh')) })
+  it('the owner undoes both halves of a sale (same id in ops and money)', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, path('ops', 's1')), { ...op({ type: 'sale' }), createdBy: 'owner', createdAt: Timestamp.now() })
+      await setDoc(doc(db, path('money', 's1')), { type: 'sale', totalC: 100000, date: '2026-12-02', createdBy: 'owner', createdAt: Timestamp.now() })
+    })
+    await assertSucceeds(undo('owner', 's1', 'ops'))
+    await assertSucceeds(undo('owner', 's1', 'money'))
+  })
   it('not after 5 minutes', async () => { await assertFails(undo('worker', 'old')) })
   it('not someone else’s record', async () => { await assertFails(undo('worker', 'ownerOp')) })
   it('not without the audit entry', async () => {
@@ -135,6 +144,14 @@ describe('nothing is deleted, audit is never rewritten', () => {
 })
 
 describe('creating a farm and joining one', () => {
+  const join = (uid, code, role = 'worker') => {
+    const db = as(uid)
+    const b = writeBatch(db)
+    b.set(doc(db, path('members', uid)), { role, name: uid, inviteCode: code })
+    b.update(doc(db, 'invites', code), { usedBy: uid })
+    b.set(doc(db, 'users', uid), { farmId: F })
+    return b.commit()
+  }
   it('anyone signed in creates their own farm with themselves as owner', async () => {
     const db = as('newbie')
     const b = writeBatch(db)
@@ -147,8 +164,20 @@ describe('creating a farm and joining one', () => {
     await assertFails(setDoc(doc(as('stranger'), path('members', 'stranger')), { role: 'owner', name: 'S' }))
   })
   it('joins with a valid invite, with the invite’s role only', async () => {
-    await assertSucceeds(setDoc(doc(as('w2'), path('members', 'w2')), { role: 'worker', name: 'W2', inviteCode: 'JOIN1234' }))
-    await assertFails(setDoc(doc(as('w3'), path('members', 'w3')), { role: 'viewer', name: 'W3', inviteCode: 'JOIN1234' }))
+    await assertFails(join('w3', 'JOIN1234', 'viewer'))
+    await assertSucceeds(join('w2', 'JOIN1234'))
+  })
+  it('a membership without marking the code used is refused', async () => {
+    await assertFails(setDoc(doc(as('w6'), path('members', 'w6')), { role: 'worker', name: 'W6', inviteCode: 'JOIN1234' }))
+  })
+  it('an invite works once: a removed worker cannot come back with the same code', async () => {
+    await assertSucceeds(join('w2', 'JOIN1234'))
+    await assertFails(join('w5', 'JOIN1234'))
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), path('members', 'w2'))))
+    await assertFails(join('w2', 'JOIN1234'))
+  })
+  it('nobody marks an invite used without joining with it', async () => {
+    await assertFails(updateDoc(doc(as('stranger'), 'invites', 'JOIN1234'), { usedBy: 'stranger' }))
   })
   it('an expired invite does not work', async () => {
     await assertFails(setDoc(doc(as('w4'), path('members', 'w4')), { role: 'worker', name: 'W4', inviteCode: 'OLD12345' }))

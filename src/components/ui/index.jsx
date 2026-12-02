@@ -76,17 +76,18 @@ export function TextInput({ label, hint, error, value, onChange, ...rest }) {
 
 // Numbers typed by hand: keeps the person's text while typing, hands back a
 // parsed number (or null). Accepts «٣٥٠٠», «3 500», «315,79».
-export function AmountInput({ label, hint, error, value, onChange, unit, placeholder, ...rest }) {
+export function AmountInput({ label, hint, error, value, onChange, unit, placeholder, money = unit === 'دج' || unit === 'DA', ...rest }) {
   const id = useId()
+  const parse = (x) => parseAmountInput(x, { money }) // in دج «250.000» is 250 000
   const [text, setText] = useState(value == null ? '' : String(value))
   useEffect(() => {
-    if (parseAmountInput(text) !== value) setText(value == null ? '' : String(value))
+    if (parse(text) !== value) setText(value == null ? '' : String(value))
   }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Field label={label} hint={hint} error={error} htmlFor={id}>
       <div className="flex items-stretch gap-1.5">
         <input id={id} inputMode="decimal" className="input text-start tabular-nums min-w-0" value={text} placeholder={placeholder}
-          onChange={(e) => { setText(e.target.value); onChange?.(parseAmountInput(e.target.value)) }} {...rest} />
+          onChange={(e) => { setText(e.target.value); onChange?.(parse(e.target.value)) }} {...rest} />
         {unit && <span className="shrink-0 flex items-center px-1 text-sm font-semibold text-ink-faint">{unit}</span>}
       </div>
     </Field>

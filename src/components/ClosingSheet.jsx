@@ -3,7 +3,7 @@ import { CheckCircle2, CircleAlert, HelpCircle, AlertTriangle } from 'lucide-rea
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm, live } from '../data/useFarm.jsx'
 import { Sheet, Button, TextInput, Notice } from './ui/index.jsx'
-import { closingChecklist, closingSnapshot, canClose } from '../engine/closing.js'
+import { closingChecklist, closingWrites, canClose } from '../engine/closing.js'
 import { formatDZD } from '../engine/money.js'
 
 // «إغلاق الدورة»: the checklist, then the closing itself (an edit of the
@@ -21,8 +21,9 @@ export default function ClosingSheet({ open, onClose, batch, result }) {
   async function close() {
     setBusy(true)
     try {
-      await store.edit('batches', batch.id, { status: 'closed', closing: { date: asOf, snapshot: closingSnapshot(result, asOf), acceptedAdjustments: [] } },
-        reason.trim() || t('closing.reason'), { status: batch.status })
+      const w = closingWrites(batch, result, asOf)
+      await store.commit([w.money]) // the figures first: a batch is never «closed» without them
+      await store.edit('batches', batch.id, w.batchPatch, reason.trim() || t('closing.reason'), { status: batch.status })
       onClose()
     } finally { setBusy(false) }
   }

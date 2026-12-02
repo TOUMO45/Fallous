@@ -34,6 +34,12 @@ describe('Darija and Arabic numbers', () => {
     expect(values('2,5 كيلو')).toEqual([2.5])
     expect(values('3 500')).toEqual([3500])
   })
+
+  it('«250.000» written by the recognizer is 250 000; a comma stays a decimal', () => {
+    expect(values('250.000')).toEqual([250000])
+    expect(values('3.500 دج')).toEqual([3500])
+    expect(values('2.5 كيلو')).toEqual([2.5])
+  })
   it('French numbers mixed in', () => {
     expect(values('cinq mille')).toEqual([5000])
     expect(values('deux cents')).toEqual([200])

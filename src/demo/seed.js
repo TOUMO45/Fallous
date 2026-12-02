@@ -8,7 +8,7 @@ import {
 import { addDays } from '../engine/dates.js'
 import { BUILTIN_BREEDS } from '../engine/breeds.js'
 import { computeFarm } from '../engine/index.js'
-import { closingSnapshot } from '../engine/closing.js'
+import { closingWrites } from '../engine/closing.js'
 
 function prng(seedText) {
   let a = [...seedText].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
@@ -123,7 +123,9 @@ export function seedDemo(asOf) {
   // close batch 01 with its snapshot, like the closing screen does
   const data = Object.fromEntries(Object.entries(cols).map(([c, m]) => [c, Object.entries(m).map(([id, v]) => ({ id, ...v }))]))
   const engine = computeFarm(data, { asOf, settings, withMoney: true })
-  cols.batches.demoA = { ...cols.batches.demoA, status: 'closed', closing: { date: d(-12), snapshot: closingSnapshot(engine.batches.demoA, d(-12)), acceptedAdjustments: [] } }
+  const w = closingWrites({ id: 'demoA' }, engine.batches.demoA, d(-12))
+  cols.batches.demoA = { ...cols.batches.demoA, ...w.batchPatch }
+  put([w.money])
 
   return { farm: { name: 'مدجنة النخيل (تجريبية)', ownerName: 'مربي تجريبي', ownerUid: uid, settings: { ...settings, feedLowBags: { demarrage: 5, croissance: 10, finition: 10 } }, demo: true }, cols }
 }

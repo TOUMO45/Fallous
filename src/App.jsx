@@ -34,9 +34,9 @@ function DemoBanner() {
 }
 
 function FarmApp() {
-  const { loading, hasFarm, farm, outbox, can } = useFarm()
+  const { loading, hasFarm, removed, farm, outbox, can } = useFarm()
   if (loading) return <Loading />
-  if (!hasFarm) return <Onboarding />
+  if (!hasFarm || removed) return <Onboarding removed={removed} />
   return (
     <ActionHost>
       <NotifyBridge />

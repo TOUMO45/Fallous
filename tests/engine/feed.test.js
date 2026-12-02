@@ -53,6 +53,17 @@ describe('issuing feed to a batch', () => {
     expect(r.warnings.some((w) => w.key === 'feed.warn.negativeStock')).toBe(true)
   })
 
+  it('feed handed out before its purchase was entered is priced by that purchase, not pushed onto later feed', () => {
+    const other = buy('p0', '2026-11-20', 'demarrage', 1, 3000) // another feed type: the farm has money records
+    const r = run([other, buy('p1', '2026-12-03', 'finition', 20, 3500)],
+      [op('i1', 'feedIssue', '2026-12-01', { batchId: 'b1', feedType: 'finition', kg: 200 })])
+    expect(r.opCost.get('i1').costC).toBe(toC(200 * 70))
+    expect(r.perBatch.b1.finition.costUnknown).toBe(false)
+    expect(r.byType.finition.stockKg).toBe(800)
+    expect(r.byType.finition.stockValueC).toBe(toC(800 * 70))
+    expect(r.byType.finition.avgCPerKg).toBe(toC(70))
+  })
+
   it('no purchase ever: the cost cannot be computed', () => {
     const r = run([], [op('i1', 'feedIssue', '2026-12-02', { batchId: 'b1', feedType: 'finition', kg: 50 })])
     expect(r.opCost.get('i1')).toEqual({ costC: null, estimated: true })

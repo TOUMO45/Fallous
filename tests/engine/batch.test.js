@@ -22,6 +22,13 @@ describe('cost per bird before any sale (§13, §21-ج)', () => {
     expect(r.productionCostC).toBe(toC(300000))
   })
 
+  it('litter or heating paid the day before the chicks arrive is part of the birds’ cost, not a late cost', () => {
+    const r = replayBatch([cost(15000, '2026-11-30', 'litter'), receive(1000, 100000, '2026-12-01')])
+    expect(r.poolC).toBe(toC(115000))
+    expect(r.lateCostsC).toBe(0)
+    close(r.perBirdC, toC(115))
+  })
+
   it('deaths keep their cost on the living birds', () => {
     const r = replayBatch([receive(1000, 100000), dead(50, '2026-12-02')])
     expect(r.poolC).toBe(toC(100000))

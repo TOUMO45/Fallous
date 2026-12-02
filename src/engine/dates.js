@@ -35,8 +35,11 @@ export function dateForDay(batch, n) {
   return hatch ? addDays(hatch, n - 1) : null
 }
 
-export function validateBatchDates(batch) {
+// `today`: when known, a reception after today is refused (a year typo would
+// give negative day numbers and move every reminder).
+export function validateBatchDates(batch, today = null) {
   if (!isISODate(batch?.receivedDate)) return 'batch.err.receivedDate'
+  if (today && batch.receivedDate > today) return 'batch.err.receivedFuture'
   if (isISODate(batch.hatchDate)) {
     return diffDays(batch.hatchDate, batch.receivedDate) < 0 ? 'batch.err.hatchAfterReception' : null
   }

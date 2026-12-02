@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createDemoStore } from '../../src/data/demoStore.js'
+import { undoAuditId } from '../../src/data/records.js'
 
 describe('demo store (same interface as the Firestore store)', () => {
   let store
@@ -16,6 +17,18 @@ describe('demo store (same interface as the Firestore store)', () => {
       { col: 'ops', id: 'o2', data: { type: 'mortality', count: 1, date: '2026-12-02' } },
     ], { kind: 'mortality' })
     expect(seen.at(-1)).toBe(2)
+  })
+
+  it('undoing a sale undoes both halves, each with its own audit entry (same record id in ops and money)', async () => {
+    await store.commit([
+      { col: 'ops', id: 's1', data: { type: 'sale', count: 10, date: '2026-12-02' } },
+      { col: 'money', id: 's1', data: { type: 'sale', totalC: 100000, date: '2026-12-02' } },
+    ])
+    await store.voidRecord('ops', 's1', 'تراجع', 'undo')
+    await store.voidRecord('money', 's1', 'تراجع', 'undo')
+    const audit = store.snapshot('audit').filter((a) => a.action === 'undo')
+    expect(audit.map((a) => a.col).sort()).toEqual(['money', 'ops'])
+    expect(undoAuditId('ops', 's1')).not.toBe(undoAuditId('money', 's1'))
   })
 
   it('stamps who and when', async () => {

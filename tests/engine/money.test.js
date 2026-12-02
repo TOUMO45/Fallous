@@ -27,6 +27,21 @@ describe('parseAmountInput', () => {
     expect(parseAmountInput('۲۵')).toBe(25)
   })
 
+  it('money: «3.500» and «250.000» are thousands, as written in Algeria', () => {
+    const money = { money: true }
+    expect(parseAmountInput('3.500', money)).toBe(3500)
+    expect(parseAmountInput('250.000', money)).toBe(250000)
+    expect(parseAmountInput('3,500', money)).toBe(3500)
+    expect(parseAmountInput('250.000 دج', money)).toBe(250000)
+    expect(parseAmountInput('315.79', money)).toBe(315.79)
+    expect(parseAmountInput('315,5', money)).toBe(315.5)
+    expect(parseAmountInput('0.500', money)).toBe(0.5) // «0.» is never thousands
+  })
+
+  it('not money (a weight): «1.250» stays 1.25', () => {
+    expect(parseAmountInput('1.250')).toBe(1.25)
+  })
+
   it('refuses text and empty input', () => {
     expect(parseAmountInput('abc')).toBe(null)
     expect(parseAmountInput('')).toBe(null)

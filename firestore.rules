@@ -39,7 +39,13 @@ service cloud.firestore {
         && request.resource.data.createdBy == me()
         && request.resource.data.role in ['worker', 'viewer'];
       allow delete: if signedIn() && isOwner(resource.data.farmId);
-      allow update, list: if false;
+      // A code works once: the person joining marks it used, in the same write
+      // as their membership made with this code.
+      allow update: if signedIn() && resource.data.get('usedBy', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
+        && request.resource.data.usedBy == me()
+        && getAfter(memberPath(resource.data.farmId, me())).data.inviteCode == code;
+      allow list: if false;
     }
 
     match /farms/{farmId} {
@@ -58,7 +64,9 @@ service cloud.firestore {
               && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode))
               && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.farmId == farmId
               && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.role == request.resource.data.role
-              && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time)
+              && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.expiresAt > request.time
+              && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.get('usedBy', null) == null
+              && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.get('usedBy', null) == me())
         );
         allow update, delete: if isOwner(farmId) && uid != me();
       }
@@ -90,7 +98,7 @@ service cloud.firestore {
               && resource.data.createdBy == me()
               && onlyChanges(['voided'])
               && request.time < resource.data.createdAt + duration.value(5, 'm')
-              && existsAfter(/databases/$(database)/documents/farms/$(farmId)/audit/$('undo_' + id)));
+              && existsAfter(/databases/$(database)/documents/farms/$(farmId)/audit/$('undo_ops_' + id)));
         allow delete: if false;
       }
 
@@ -105,7 +113,8 @@ service cloud.firestore {
         allow read: if seesMoney(farmId);
         allow create: if signedByMe() && (
           isOwner(farmId)
-          || (isWorker(farmId) && id == 'undo_' + request.resource.data.recordId && request.resource.data.action == 'undo')
+          || (isWorker(farmId) && request.resource.data.action == 'undo' && request.resource.data.col == 'ops'
+              && id == 'undo_ops_' + request.resource.data.recordId)
         );
         allow update, delete: if false;
       }
