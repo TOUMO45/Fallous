@@ -37,7 +37,7 @@ export function vaccineAlerts(batches, schedule, ops, results, asOf) {
       if (v.date === addDays(asOf, 1)) kind = 'dayBefore'
       else if (v.date === asOf) kind = 'dayOf'
       else if (v.date < asOf) kind = 'overdue'
-      if (kind) out.push({ batchId: b.id, scheduleId: item.id, kind, date: v.date, status: v.status, params: { batch: b.name, n: item.dayN, live } })
+      if (kind) out.push({ batchId: b.id, scheduleId: item.id, kind, date: v.date, status: v.status, params: { batch: b.name, n: item.dayN, live, remaining: v.remaining } })
     }
   }
   return out

@@ -52,7 +52,7 @@ describe('vaccineAlerts', () => {
   const results = { b1: { live: 950 } }
   it('the day before and the day of, with batch name, day and live count', () => {
     const before = vaccineAlerts([batch], [item(7)], [], results, '2026-12-06')
-    expect(before).toEqual([expect.objectContaining({ batchId: 'b1', scheduleId: 's7', kind: 'dayBefore', params: { batch: 'كوطة 01', n: 7, live: 950 } })])
+    expect(before).toEqual([expect.objectContaining({ batchId: 'b1', scheduleId: 's7', kind: 'dayBefore', params: { batch: 'كوطة 01', n: 7, live: 950, remaining: 950 } })])
     expect(vaccineAlerts([batch], [item(7)], [], results, '2026-12-07')[0].kind).toBe('dayOf')
     expect(vaccineAlerts([batch], [item(7)], [], results, '2026-12-08')[0].kind).toBe('overdue')
   })

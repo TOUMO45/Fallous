@@ -49,6 +49,8 @@ export default {
       copy: 'نسخ',
       viewerSeesMoney: 'السماح للمشاهد برؤية الأرقام المالية',
       demoNoMembers: 'الأعضاء غير متاحين في النسخة التجريبية.',
+      demoHint: 'هذه نسخة للتجربة: البيانات محفوظة على هذا المتصفح فقط وليست بياناتك.',
+      demoReset: 'إعادة البيانات التجريبية',
     },
     backup: {
       title: 'النسخ الاحتياطي',
@@ -132,6 +134,8 @@ export default {
       copy: 'Copier',
       viewerSeesMoney: 'Autoriser le lecteur à voir les chiffres financiers',
       demoNoMembers: 'Les membres ne sont pas disponibles dans la démonstration.',
+      demoHint: 'Version d’essai : les données restent dans ce navigateur et ne sont pas les vôtres.',
+      demoReset: 'Remettre les données de démonstration',
     },
     backup: {
       title: 'Sauvegarde',

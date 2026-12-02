@@ -16,7 +16,8 @@ export function collectAlerts({ data, engine, asOf, settings, can }) {
   const results = engine.batches || {}
 
   for (const a of vaccineAlerts(batches, live(data.schedule), data.ops || [], results, asOf)) {
-    out.push({ id: `${a.scheduleId}:${a.kind}`, key: `vaccine.alert.${a.kind}`, params: a.params, severity: a.kind === 'dayBefore' ? 'info' : 'warn', batchId: a.batchId, to: `/batches/${a.batchId}?tab=health`, scheduleId: a.scheduleId })
+    const key = a.status === 'partial' ? 'vaccine.alert.partial' : `vaccine.alert.${a.kind}`
+    out.push({ id: `${a.scheduleId}:${a.kind}`, key, params: a.params, severity: a.kind === 'dayBefore' ? 'info' : 'warn', batchId: a.batchId, to: `/batches/${a.batchId}?tab=health`, scheduleId: a.scheduleId })
   }
   for (const f of feedSwitchReminders(batches, asOf)) {
     const b = byId[f.batchId]
@@ -26,8 +27,8 @@ export function collectAlerts({ data, engine, asOf, settings, can }) {
   for (const type of FEED_TYPES) {
     const s = engine.feed?.byType?.[type]
     if (!s) continue
-    if (s.stockKg < 0) out.push({ id: `stock:${type}:neg`, key: 'feed.negative', params: { type }, severity: 'warn', to: '/feed' })
-    else if (s.low) out.push({ id: `stock:${type}:low`, key: 'feed.low', params: { type }, severity: 'warn', to: '/feed' })
+    if (s.stockKg < 0) out.push({ id: `stock:${type}:neg`, key: 'alerts.stockNegative', params: { type }, severity: 'warn', to: '/feed' })
+    else if (s.low) out.push({ id: `stock:${type}:low`, key: 'alerts.stockLow', params: { type }, severity: 'warn', to: '/feed' })
   }
   for (const b of batches) {
     const r = results[b.id]

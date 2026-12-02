@@ -5,6 +5,8 @@ export default {
       title: 'تنبيهات اليوم',
       feedSwitch: '{when} الانتقال إلى علف {stage} (اليوم {n}) لـ{batch}، حسب برنامجها.',
       when: { dayBefore: 'غدًا', dayOf: 'اليوم' },
+      stockLow: 'مخزون {type} منخفض',
+      stockNegative: 'مخزون {type} بالسالب: سجّل شراء العلف',
     },
     notify: {
       title: 'التنبيهات على الهاتف',
@@ -30,6 +32,8 @@ export default {
       title: "Alertes du jour",
       feedSwitch: '{when} passage à l’aliment {stage} (jour {n}) pour {batch}, selon son plan.',
       when: { dayBefore: 'Demain', dayOf: "Aujourd'hui" },
+      stockLow: 'Stock de {type} bas',
+      stockNegative: "Stock de {type} négatif : saisissez l'achat d'aliment",
     },
     notify: {
       title: 'Notifications sur le téléphone',

@@ -27,7 +27,7 @@ describe('collectAlerts', () => {
     e.feed.byType.demarrage = { stockKg: -20, low: false }
     e.feed.byType.croissance = { stockKg: 50, low: true }
     const keys = collectAlerts({ data, engine: e, asOf: '2026-12-10', settings, can }).map((x) => x.key)
-    expect(keys).toEqual(expect.arrayContaining(['alerts.feedSwitch', 'feed.negative', 'feed.low', 'status.conflict', 'ready.withdrawalRunning']))
+    expect(keys).toEqual(expect.arrayContaining(['alerts.feedSwitch', 'alerts.stockNegative', 'alerts.stockLow', 'status.conflict', 'ready.withdrawalRunning']))
   })
   it('a worker gets no money alerts', () => {
     const e = engine()
@@ -52,5 +52,22 @@ describe('phone notifications', () => {
     expect(dueNotifications(plan, '2026-12-07', '08:00', []).map((x) => x.id)).toEqual(['a'])
     expect(dueNotifications(plan, '2026-12-07', '09:00', ['a'])).toEqual([])
     expect(dueNotifications(plan, '2026-12-09', '06:00', []).map((x) => x.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('alert wording', () => {
+  it('a partly done vaccination says what is left, not «not recorded»', () => {
+    const ops = [{ type: 'vaccination', batchId: 'b1', scheduleId: 's7', count: 800, date: '2026-12-07' }]
+    const a = collectAlerts({ data: { ...data, ops }, engine: engine(), asOf: '2026-12-09', settings, can })
+    const v = a.find((x) => x.scheduleId === 's7')
+    expect(v.key).toBe('vaccine.alert.partial')
+    expect(v.params.remaining).toBe(150)
+  })
+  it('stock alerts name the feed', () => {
+    const e = engine()
+    e.feed.byType.croissance = { stockKg: 50, low: true }
+    const a = collectAlerts({ data, engine: e, asOf: '2026-12-02', settings, can }).find((x) => x.id === 'stock:croissance:low')
+    expect(a.key).toBe('alerts.stockLow')
+    expect(a.params.type).toBe('croissance')
   })
 })

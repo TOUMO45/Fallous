@@ -11,6 +11,7 @@ import { createOutbox } from './outbox.js'
 import { DEFAULT_SETTINGS, newId } from './records.js'
 import { BUILTIN_BREEDS } from '../engine/breeds.js'
 import { computeFarm } from '../engine/index.js'
+import { seedDemo } from '../demo/seed.js'
 import { todayAlgiers } from '../engine/dates.js'
 
 const FarmContext = createContext(null)
@@ -45,6 +46,8 @@ export function FarmProvider({ children }) {
     if (!uid) return undefined
     if (IS_DEMO) {
       const s = createDemoStore({ uid, key: 'fallous.demo' })
+      // first visit of the demo: fill it with the labelled demo farm
+      if (!s.snapshot('batches').length) s.load(seedDemo(todayAlgiers()))
       setStore(s)
       return s.subscribeFarm((f) => { setFarm(f); setFarmId(f ? 'demo' : null); setRole(f ? 'owner' : null) })
     }

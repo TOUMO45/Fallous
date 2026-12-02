@@ -6,7 +6,7 @@ import { useFarm } from '../data/useFarm.jsx'
 import { formatPhone } from '../auth/phone.js'
 import { Button, Choice } from '../components/ui/index.jsx'
 import NotifyCard from '../components/NotifyCard.jsx'
-import { FarmCard, LimitsCard, TemplatesCard, BreedsCard, MembersCard, BackupCard } from '../components/settings/SettingsCards.jsx'
+import { FarmCard, LimitsCard, TemplatesCard, BreedsCard, MembersCard, BackupCard, DemoCard } from '../components/settings/SettingsCards.jsx'
 
 export default function Settings() {
   const { t, lang, setLang } = useI18n()
@@ -33,6 +33,7 @@ export default function Settings() {
         <Choice label={<span className="inline-flex items-center gap-1"><Languages className="w-4 h-4" />{t('lang.choose')}</span>}
           value={lang} onChange={setLang} options={[{ value: 'ar', label: t('lang.ar') }, { value: 'fr', label: t('lang.fr') }]} />
       </section>
+      <DemoCard />
       <NotifyCard />
       {can.owner && <FarmCard />}
       {can.owner && <MembersCard />}

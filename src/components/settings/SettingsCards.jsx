@@ -11,6 +11,7 @@ import { download } from '../../reports/share.js'
 import { IS_DEMO } from '../../data/firebase.js'
 import { createInvite, setMemberRole, removeMember } from '../../data/members.js'
 import { todayAlgiers } from '../../engine/dates.js'
+import { seedDemo } from '../../demo/seed.js'
 
 function Card({ icon: Icon, title, children }) {
   return (
@@ -255,6 +256,18 @@ export function BackupCard() {
       {existing > 0 && <p className="text-xs text-ink-faint">{t('backup.err.notEmpty')}</p>}
       <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={restore} />
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+    </Card>
+  )
+}
+
+export function DemoCard() {
+  const { t } = useI18n()
+  const { store } = useFarm()
+  if (!IS_DEMO) return null
+  return (
+    <Card icon={Home} title={t('common.demoBanner')}>
+      <p className="text-sm text-ink-soft">{t('settings.demoHint')}</p>
+      <Button variant="soft" onClick={() => store.load(seedDemo(todayAlgiers()))}>{t('settings.demoReset')}</Button>
     </Card>
   )
 }
