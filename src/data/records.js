@@ -89,4 +89,110 @@ export function buildBatch(form, settings = DEFAULT_SETTINGS) {
   ]
 }
 
+export const EXPENSE_CATEGORIES = ['feed', 'medicine', 'vaccine', 'labor', 'litter', 'heating', 'electricity', 'water', 'vet', 'cleaning', 'transport', 'rent', 'other']
+
+// Lines are {batchId, pct} or {batchId, amount (DA)} or {batchId, amountC}.
+// None → a general farm cost (batchId null), not charged to any batch.
+function allocate(totalC, lines = []) {
+  const used = lines.filter((l) => l && (l.pct != null || l.amount != null || l.amountC != null))
+  if (!used.length) return [{ batchId: null, amountC: totalC }]
+  const parts = splitAllocation(totalC, used.map((l) => ({
+    key: l.batchId ?? null,
+    pct: l.pct != null ? Number(l.pct) : undefined,
+    amountC: l.amountC != null ? l.amountC : l.amount != null ? toC(l.amount) : undefined,
+  })))
+  const diff = totalC - parts.reduce((s, p) => s + p.amountC, 0)
+  if (diff !== 0 || parts.some((p) => p.amountC < 0)) fail('expense.err.allocationSum', { diff })
+  return parts.map((p) => ({ batchId: p.key, amountC: p.amountC }))
+}
+
+export function buildExpense(form) {
+  const id = form.id || newId()
+  if (!EXPENSE_CATEGORIES.includes(form.category)) fail('expense.err.category')
+  if (form.category === 'other' && !String(form.label || '').trim()) fail('expense.err.otherLabel')
+  const byQty = form.qty != null && form.qty !== '' && form.unitPrice != null && form.unitPrice !== ''
+  const totalC = byQty ? Math.round(toC(form.unitPrice) * Number(form.qty)) : toC(form.total || 0)
+  if (!(totalC > 0)) fail('expense.err.amount')
+  if (!form.date) fail('common.dateNeeded')
+  const data = clean({
+    type: 'expense',
+    category: form.category,
+    label: String(form.label || '').trim() || undefined,
+    qty: byQty ? Number(form.qty) : undefined,
+    unit: form.unit,
+    unitPriceC: byQty ? toC(form.unitPrice) : undefined,
+    totalC,
+    allocations: allocate(totalC, form.allocations),
+    payee: form.payee,
+    period: form.periodFrom || form.periodTo ? clean({ from: form.periodFrom, to: form.periodTo }) : undefined,
+    note: form.note,
+    agreementId: form.agreementId,
+    linkedOpId: form.linkedOpId,
+    date: form.date,
+  })
+  return [
+    { col: 'money', id, data },
+    ...paymentWrite({ id: form.paymentId, direction: 'out', againstId: id, amount: Number(form.paidNow || 0), date: form.date }),
+  ]
+}
+
+export function buildWageAgreement(form) {
+  const id = form.id || newId()
+  if (!String(form.workerName || '').trim()) fail('wage.err.name')
+  if (!['daily', 'fixed', 'period'].includes(form.kind)) fail('wage.err.kind')
+  if (!(Number(form.rate) > 0)) fail('wage.err.rate')
+  const shares = (form.batchShares || []).filter((s) => s.batchId && Number(s.pct) > 0)
+  if (shares.length && Math.abs(shares.reduce((s, x) => s + Number(x.pct), 0) - 100) > 0.001) fail('wage.err.shares')
+  return [{ col: 'money', id, data: clean({ type: 'wageAgreement', workerName: form.workerName.trim(), kind: form.kind, rateC: toC(form.rate), batchShares: shares.map((s) => ({ batchId: s.batchId, pct: Number(s.pct) })), note: form.note, date: form.date || null }) }]
+}
+
+// What is owed to the worker for some days (daily wage) or for the period/cycle.
+export function buildWageAccrual({ id, agreement, days, amount, date, note, paidNow }) {
+  let total
+  if (agreement.kind === 'daily') {
+    if (!(Number(days) > 0)) fail('wage.err.days')
+    total = (agreement.rateC * Number(days)) / 100
+  } else total = amount != null && amount !== '' ? Number(amount) : agreement.rateC / 100
+  return buildExpense({
+    id, category: 'labor', total, date, note, paidNow,
+    label: agreement.kind === 'daily' ? `${agreement.workerName} × ${days}` : agreement.workerName,
+    payee: agreement.workerName,
+    agreementId: agreement.id,
+    allocations: (agreement.batchShares || []).map((s) => ({ batchId: s.batchId, pct: s.pct })),
+  }).map((w, i) => (i === 0 ? { ...w, data: { ...w.data, days: agreement.kind === 'daily' ? Number(days) : undefined } } : w))
+    .map((w) => ({ ...w, data: clean(w.data) }))
+}
+
+const kgOf = (form) => (form.kg != null && form.kg !== '' ? Number(form.kg) : Number(form.bags || 0) * Number(form.bagKg || 0))
+
+export function buildFeedPurchase(form) {
+  const id = form.id || newId()
+  const bags = Number(form.bags)
+  if (!(bags > 0)) fail('feed.err.bags')
+  if (form.bagPrice == null || form.bagPrice === '' || !(Number(form.bagPrice) >= 0)) fail('feed.err.price')
+  const bagKg = Number(form.bagKg) || 50
+  if (!form.feedType) fail('feed.err.type')
+  const kg = bags * bagKg
+  const bagPriceC = toC(form.bagPrice)
+  const writes = [
+    { col: 'money', id, data: clean({ type: 'feedPurchase', feedType: form.feedType, bags, bagKg, bagPriceC, totalC: Math.round(bagPriceC * bags), supplier: form.supplier, brand: form.brand, note: form.note, date: form.date }) },
+    { col: 'ops', id, data: clean({ type: 'feedIn', feedType: form.feedType, bags, bagKg, kg, batchId: null, date: form.date }) },
+    ...paymentWrite({ id: form.paymentId, direction: 'out', againstId: id, amount: Number(form.paidNow || 0), date: form.date }),
+  ]
+  if (form.issueTo) {
+    writes.push({ col: 'ops', id: `${id}-i`, data: { type: 'feedIssue', batchId: form.issueTo, feedType: form.feedType, kg: form.issueKg != null && form.issueKg !== '' ? Number(form.issueKg) : kg, date: form.date } })
+  }
+  return writes
+}
+
+export function buildFeedMove(form) {
+  const kinds = ['feedIssue', 'feedReturn', 'feedDamage', 'feedLeft']
+  if (!kinds.includes(form.kind)) fail('feed.err.kind')
+  if (!form.feedType) fail('feed.err.type')
+  const kg = kgOf(form)
+  if (!(kg > 0) && !(form.kind === 'feedLeft' && kg === 0)) fail('feed.err.kg')
+  if (form.kind !== 'feedDamage' && !form.batchId) fail('feed.err.batch')
+  return [{ col: 'ops', id: form.id || newId(), data: clean({ type: form.kind, batchId: form.batchId || null, feedType: form.feedType, kg, note: form.note, date: form.date }) }]
+}
+
 export { splitAllocation }

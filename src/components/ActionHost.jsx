@@ -5,6 +5,10 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { useFarm } from '../data/useFarm.jsx'
 import BatchForm from './forms/BatchForm.jsx'
+import ExpenseForm from './forms/ExpenseForm.jsx'
+import FeedPurchaseForm from './forms/FeedPurchaseForm.jsx'
+import FeedMoveForm from './forms/FeedMoveForm.jsx'
+import WageForm from './forms/WageForm.jsx'
 import UndoToast from './UndoToast.jsx'
 
 const ActionsContext = createContext(null)
@@ -12,6 +16,10 @@ const ActionsContext = createContext(null)
 // kind → { component, needs: 'manage' | 'dailyEntry' }
 export const FORMS = {
   newBatch: { component: BatchForm, needs: 'manage' },
+  addExpense: { component: ExpenseForm, needs: 'manage' },
+  addFeed: { component: FeedPurchaseForm, needs: 'manage' },
+  feedMove: { component: FeedMoveForm, needs: 'dailyEntry' },
+  wage: { component: WageForm, needs: 'manage' },
 }
 
 export function ActionHost({ children }) {

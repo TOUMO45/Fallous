@@ -51,6 +51,8 @@ const core = {
     demoBanner: 'بيانات تجريبية — ليست بياناتك',
     reasonNeeded: 'اكتب السبب أولًا.',
     saveFailed: 'لم يُحفظ. أعد المحاولة.',
+    addPhoto: 'صورة',
+    dateNeeded: 'اختر التاريخ.',
   },
   nav: {
     home: 'الرئيسية',

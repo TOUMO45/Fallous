@@ -51,6 +51,8 @@ const core = {
     demoBanner: 'Données de démonstration — pas vos données',
     reasonNeeded: "Indiquez d'abord le motif.",
     saveFailed: "Non enregistré. Réessayez.",
+    addPhoto: "Photo",
+    dateNeeded: "Choisissez la date.",
   },
   nav: {
     home: 'Accueil',
