@@ -40,7 +40,9 @@ const posInt = (v) => Number.isInteger(Number(v)) && Number(v) > 0
 // A payment made at the same time as a purchase or a sale.
 export function paymentWrite({ id, direction, againstId, amount, date, method }) {
   if (!amount || amount <= 0) return []
-  return [{ col: 'money', id: id || newId(), data: clean({ type: 'payment', direction, againstId, amountC: toC(amount), date, method }) }]
+  // The payment made with a record gets an id derived from it, so sending the
+  // same form again never adds a second payment.
+  return [{ col: 'money', id: id || `${againstId}-pay`, data: clean({ type: 'payment', direction, againstId, amountC: toC(amount), date, method }) }]
 }
 
 export function buildBatch(form, settings = DEFAULT_SETTINGS) {

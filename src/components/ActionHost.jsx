@@ -18,9 +18,14 @@ import OtherIncomeForm from './forms/OtherIncomeForm.jsx'
 import WeightForm from './forms/WeightForm.jsx'
 import VaccinationForm from './forms/VaccinationForm.jsx'
 import TreatmentForm from './forms/TreatmentForm.jsx'
+import VoiceSheet from './VoiceSheet.jsx'
+import { Mic } from 'lucide-react'
+import { useI18n } from '../i18n/I18nProvider.jsx'
 import UndoToast from './UndoToast.jsx'
 
 const ActionsContext = createContext(null)
+// forms that offer «قل بالصوت» (switches to voice with the same batch)
+const VOICE_FROM = new Set(['mortality', 'weight', 'feedMove', 'vaccination', 'sale', 'addExpense', 'addFeed', 'newBatch'])
 
 // kind → { component, needs: 'manage' | 'dailyEntry' }
 export const FORMS = {
@@ -38,10 +43,12 @@ export const FORMS = {
   weight: { component: WeightForm, needs: 'dailyEntry' },
   vaccination: { component: VaccinationForm, needs: 'dailyEntry' },
   treatment: { component: TreatmentForm, needs: 'dailyEntry' },
+  voice: { component: VoiceSheet, needs: 'dailyEntry' },
 }
 
 export function ActionHost({ children }) {
   const farm = useFarm()
+  const { t } = useI18n()
   const [current, setCurrent] = useState(null) // { kind, ctx }
   const [lastSaved, setLastSaved] = useState(null)
 
@@ -66,6 +73,12 @@ export function ActionHost({ children }) {
       {Form && (
         <Form open onClose={close} ctx={current.ctx} onSave={onSave}
           settings={farm.settings} breeds={breeds} nextNumber={nextNumber} />
+      )}
+      {Form && current.kind !== 'voice' && VOICE_FROM.has(current.kind) && FORMS.voice && farm.can.dailyEntry && (
+        <button type="button" onClick={() => open('voice', { batchId: current.ctx?.batchId })}
+          className="fixed z-[60] bottom-24 start-4 bg-white text-leaf-700 font-bold rounded-full shadow-xl px-4 min-h-tap inline-flex items-center gap-2 border border-leaf-200">
+          <Mic className="w-5 h-5" />{t('voice.fromForm')}
+        </button>
       )}
       <UndoToast saved={lastSaved} onDone={() => setLastSaved(null)} />
     </ActionsContext.Provider>

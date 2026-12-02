@@ -75,6 +75,7 @@ export default {
       otherIncome: 'إيراد آخر',
       wage: 'أجر',
       chicks: 'شراء الكتاكيت',
+      voice: 'إدخال بالصوت',
     },
   },
   fr: {
@@ -152,6 +153,7 @@ export default {
       otherIncome: 'Autre recette',
       wage: 'Salaire',
       chicks: 'Achat des poussins',
+      voice: 'Saisie vocale',
     },
   },
 }

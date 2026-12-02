@@ -136,3 +136,11 @@ describe('buildWeight', () => {
     expect(() => buildWeight({ batchId: 'b1', date: '2026-12-10', mode: 'individual', unit: 'g', individualText: '' })).toThrow('weight.err.sample')
   })
 })
+
+describe('payments made with a record', () => {
+  it('get a fixed id, so a retry does not add a second payment', () => {
+    const a = buildExpense({ id: 'e1', category: 'water', total: 1000, paidNow: 1000, date: '2026-12-10', allocations: [] })
+    const b = buildExpense({ id: 'e1', category: 'water', total: 1000, paidNow: 1000, date: '2026-12-10', allocations: [] })
+    expect(a.map((w) => w.id)).toEqual(b.map((w) => w.id))
+  })
+})
