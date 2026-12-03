@@ -26,7 +26,7 @@ export default function Onboarding({ removed = false }) {
     <div className="min-h-screen px-4 py-8 flex justify-center">
       <div className="w-full max-w-sm space-y-4">
         <div className="text-center space-y-2">
-          <img src="/icons/icon.svg" alt="" className="w-16 h-16 mx-auto rounded-2xl" />
+          <img src="/icons/logo.png" alt="" className="w-16 h-16 mx-auto rounded-2xl" />
           <h1 className="text-2xl font-bold">{t('onboarding.welcome', { name: user?.displayName || '' })}</h1>
           <p className="text-ink-soft">{t('onboarding.intro')}</p>
         </div>

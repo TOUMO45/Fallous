@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { vaccineLabel } from '../../lib/vaccineLabel.js'
 import { Syringe, CalendarClock, Ban, Plus, Info } from 'lucide-react'
 import { useI18n } from '../../i18n/I18nProvider.jsx'
 import { useFarm, live as notVoided } from '../../data/useFarm.jsx'
@@ -37,7 +38,7 @@ export default function HealthTab({ batch, result: r, children }) {
         {items.map((v) => (
           <div key={v.id} className="border-t border-ink/10 pt-2 space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="font-semibold grow">{v.title || t('vaccine.dayTitle', { n: v.dayN })}</p>
+              <p className="font-semibold grow">{vaccineLabel(t, v)}</p>
               <Badge tone={TONE[v.status]}>{t(`vaccine.status.${v.status}`)}</Badge>
             </div>
             <p className="text-sm text-ink-soft">
@@ -66,7 +67,7 @@ export default function HealthTab({ batch, result: r, children }) {
       </section>
 
       <PostponeSheet item={postpone} onClose={() => setPostpone(null)} store={store} asOf={asOf} />
-      <Confirm open={Boolean(cancel)} title={t('vaccine.cancel')} needReason tone="danger" message={cancel ? (cancel.title || t('vaccine.dayTitle', { n: cancel.dayN })) : ''}
+      <Confirm open={Boolean(cancel)} title={t('vaccine.cancel')} needReason tone="danger" message={cancel ? vaccineLabel(t, cancel) : ''}
         onCancel={() => setCancel(null)}
         onConfirm={async (reason) => { const c = cancel; setCancel(null); await store.edit('schedule', c.id, { state: 'cancelled', cancelReason: reason }, reason, { state: null }) }} />
       <AddItemSheet open={adding} onClose={() => setAdding(false)} batch={batch} store={store} />

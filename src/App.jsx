@@ -22,6 +22,7 @@ import AuditLog from './pages/AuditLog.jsx'
 import NotSaved from './pages/NotSaved.jsx'
 import Conflicts from './pages/Conflicts.jsx'
 import Records from './pages/Records.jsx'
+import More from './pages/More.jsx'
 
 function Loading() {
   const { t } = useI18n()
@@ -40,7 +41,7 @@ function FarmApp() {
   return (
     <ActionHost>
       <NotifyBridge />
-      <Layout farmName={farm?.name} syncBar={<SyncBar outbox={outbox} />} showMoney={can.seesMoney} banner={IS_DEMO ? <DemoBanner /> : null}>
+      <Layout farmName={farm?.name} syncBar={<SyncBar outbox={outbox} />} banner={IS_DEMO ? <DemoBanner /> : null}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/batches" element={<Batches />} />
@@ -56,6 +57,7 @@ function FarmApp() {
           <Route path="/not-saved" element={<NotSaved />} />
           <Route path="/conflicts" element={<Conflicts />} />
           <Route path="/records" element={<Records />} />
+          <Route path="/more" element={<More />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </Layout>

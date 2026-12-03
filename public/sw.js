@@ -2,8 +2,8 @@
 // - index.html: network first (so a new version arrives), cache as fallback.
 // - built assets (hashed names), fonts, icons: cache first.
 // Firestore keeps its own data on the phone; this file only caches the app.
-const VERSION = 'fallous-v1'
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
+const VERSION = 'fallous-v2'
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/logo.png', '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()))

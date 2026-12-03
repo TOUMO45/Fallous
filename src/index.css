@@ -1,6 +1,7 @@
 @import '@fontsource/cairo/400.css';
 @import '@fontsource/cairo/600.css';
 @import '@fontsource/cairo/700.css';
+@import '@fontsource/cairo/800.css';
 
 @tailwind base;
 @tailwind components;
@@ -15,10 +16,11 @@
 }
 
 @layer components {
-  .card { @apply bg-white rounded-2xl shadow-card p-4; }
+  .card { @apply bg-white rounded-2xl border border-cream-200 shadow-card p-4; }
+  .tile { @apply bg-white rounded-2xl border border-cream-200 shadow-card; }
   .input {
-    @apply w-full min-h-tap rounded-xl border border-ink/20 bg-white px-3 py-2 text-ink
-           focus:outline-none focus:ring-2 focus:ring-leaf-400 focus:border-leaf-400;
+    @apply w-full min-h-tap rounded-xl border border-sage-200 bg-white px-3 py-2 text-ink
+           focus:outline-none focus:ring-2 focus:ring-corn-400 focus:border-corn-500;
   }
   .label { @apply block text-sm font-semibold text-ink-soft mb-1; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }

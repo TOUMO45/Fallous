@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { vaccineLabel } from '../../lib/vaccineLabel.js'
 import { useI18n } from '../../i18n/I18nProvider.jsx'
 import { Sheet, TextInput, AmountInput, DateInput, Choice, More, Select } from '../ui/index.jsx'
 import { buildVaccination, newId } from '../../data/records.js'
@@ -39,7 +40,7 @@ export default function VaccinationForm({ open, onClose, onSave, ctx = {} }) {
         <BatchSelect value={f.batchId} onChange={set('batchId')} />
         {items.length > 0 && (
           <Select label={t('vaccine.appointment')} value={f.scheduleId} onChange={set('scheduleId')}
-            options={[{ value: '', label: t('vaccine.outsideProgramme') }, ...items.map((v) => ({ value: v.id, label: `${v.title || t('vaccine.dayTitle', { n: v.dayN })} · ${date(v.date)}` }))]} />
+            options={[{ value: '', label: t('vaccine.outsideProgramme') }, ...items.map((v) => ({ value: v.id, label: `${vaccineLabel(t, v)} · ${date(v.date)}` }))]} />
         )}
         {item?.status === 'partial' && <p className="text-sm text-warn-700">{t('vaccine.remaining', { n: num(item.remaining) })}</p>}
         <TextInput label={t('vaccine.name')} value={f.vaccineName ?? item?.vaccineName ?? ''} onChange={set('vaccineName')} hint={t('vaccine.nameHint')} />

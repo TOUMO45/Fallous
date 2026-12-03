@@ -3,6 +3,7 @@ import { Bell, CircleAlert, AlertTriangle, Info, ChevronLeft, ChevronRight } fro
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm } from '../data/useFarm.jsx'
 import { collectAlerts } from '../engine/alerts.js'
+import { vaccineLabel } from '../lib/vaccineLabel.js'
 
 const ICON = { alert: CircleAlert, warn: AlertTriangle, info: Info }
 const TONE = { alert: 'bg-alert-50 text-alert-700', warn: 'bg-warn-50 text-warn-700', info: 'bg-info-50 text-info-700' }
@@ -20,6 +21,7 @@ export default function AlertsPanel() {
     if (p.when) p.when = t(`alerts.when.${p.when}`)
     if (p.type) p.type = t(`feed.${p.type}`)
     if (p.until) p.until = dateTime(p.until)
+    if (a.scheduleId) p.name = vaccineLabel(t, (data.schedule || []).find((x) => x.id === a.scheduleId) || { dayN: p.n })
     const base = t(a.key, p)
     return p.batch && !base.includes(p.batch) ? `${p.batch} — ${base}` : base
   }

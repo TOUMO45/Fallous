@@ -57,7 +57,7 @@ export default function Login() {
           </button>
         </div>
         <div className="text-center space-y-2">
-          <img src="/icons/icon.svg" alt="" className="w-20 h-20 mx-auto rounded-2xl shadow-card" />
+          <img src="/icons/logo.png" alt="" className="w-20 h-20 mx-auto rounded-2xl shadow-card" />
           <h1 className="text-3xl font-bold text-leaf-700">{t('app.name')}</h1>
           <p className="text-ink-soft">{t('app.tagline')}</p>
         </div>
