@@ -31,7 +31,7 @@ describe('VoicePanel (spec §10, requirements §17)', () => {
   it('shows the review card with the total computed by the record builder', async () => {
     setup(fakeProvider('شريت ربعة شكاير ديماراج، الشكارة بثلاثة آلاف وخمسمية دينار'))
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'تكلّم' })) })
-    expect(screen.getByTestId('draft-total-0').textContent).toBe('14 000 دج')
+    expect(screen.getByTestId('draft-total-0').textContent).toBe('14 000 dج'.replace('dج','دج'))
   })
 
   it('saves nothing until «تأكيد», and confirming twice saves the same records once', async () => {
@@ -63,7 +63,7 @@ describe('VoicePanel (spec §10, requirements §17)', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'تكلّم' })) })
     expect(screen.getByTestId('question-currency')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'تأكيد' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('radio', { name: '3 500 دج' }))
+    fireEvent.click(screen.getByRole('radio', { name: /^3\s500 دج$/ }))
     expect(screen.getByRole('button', { name: 'تأكيد' })).not.toBeDisabled()
   })
 })

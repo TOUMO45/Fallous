@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useI18n } from '../../i18n/I18nProvider.jsx'
-import { Sheet, TextInput, AmountInput, DateInput, Choice, More, Select } from '../ui/index.jsx'
+import { Sheet, TextInput, AmountInput, DateInput, Choice, More } from '../ui/index.jsx'
+import { CategoryIcon, lookOf } from '../../lib/categoryLook.jsx'
 import { buildExpense, newId, EXPENSE_CATEGORIES } from '../../data/records.js'
 import { formatDZD, toC } from '../../engine/money.js'
 import { todayAlgiers } from '../../engine/dates.js'
@@ -34,8 +35,23 @@ export default function ExpenseForm({ open, onClose, onSave, ctx = {} }) {
   return (
     <Sheet open={open} onClose={onClose} title={t('expense.title')} footer={<SaveBar onClose={onClose} onSave={save} disabled={!canSave} />}>
       <div className="space-y-4">
-        <Select label={t('expense.category')} value={f.category} onChange={set('category')}
-          options={[{ value: '', label: '—' }, ...EXPENSE_CATEGORIES.map((c) => ({ value: c, label: t(`cat.${c}`) }))]} />
+        <fieldset>
+          <legend className="label">{t('exp.chooseCategory')}</legend>
+          <div className="grid grid-cols-3 gap-2" role="radiogroup">
+            {EXPENSE_CATEGORIES.map((c) => {
+              const on = f.category === c
+              const { color } = lookOf(c)
+              return (
+                <button key={c} type="button" role="radio" aria-checked={on} aria-label={t(`cat.${c}`)} onClick={() => set('category')(c)}
+                  className={`min-h-[84px] rounded-2xl border-2 bg-white flex flex-col items-center justify-center gap-1 p-1.5 transition ${on ? '' : 'border-cream-200'}`}
+                  style={on ? { borderColor: color, backgroundColor: `${color}14` } : undefined}>
+                  <CategoryIcon category={c} />
+                  <span className="text-sm font-bold leading-tight text-center" style={on ? { color } : undefined}>{t(`catShort.${c}`)}</span>
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
         {f.category === 'other'
           ? <TextInput label={t('expense.otherLabel')} value={f.label} onChange={set('label')} />
           : <TextInput label={t('expense.label')} value={f.label} onChange={set('label')} />}

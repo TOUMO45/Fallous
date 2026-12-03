@@ -23,7 +23,7 @@ describe('AllocationEditor', () => {
 
   it('shows what is missing and blocks saving when the parts do not add up', () => {
     render(<Harness totalC={toC(9000)} />)
-    expect(screen.getByTestId('alloc-diff').textContent).toContain('1 000')
+    expect(screen.getByTestId('alloc-diff').textContent).toContain('1 000')
     expect(screen.getByRole('button', { name: 'save' })).toBeDisabled()
   })
 

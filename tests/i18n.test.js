@@ -30,8 +30,11 @@ describe('translations', () => {
 
 describe('formatting', () => {
   it('uses Latin digits and space grouping in both languages', () => {
-    expect(formatNumber(14000, 'ar')).toBe('14 000')
-    expect(formatNumber(14000, 'fr')).toBe('14 000')
+    // a no-break space (U+00A0): in Arabic text it keeps 1 485 000 in one piece
+    // (a plain space lets the screen reorder the groups: «000 485 1»)
+    expect(formatNumber(14000, 'ar')).toBe('14 000')
+    expect(formatNumber(1485000, 'ar')).toBe('1 485 000')
+    expect(formatNumber(14000, 'fr')).toBe('14 000')
     expect(formatNumber(315.789, 'fr', 2)).toBe('315,79')
   })
 

@@ -1,4 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { Ban, Search } from 'lucide-react'
+import { Tabs, Confirm, Select } from '../components/ui/index.jsx'
+import { expenseRows, expenseSummary } from '../engine/expenseList.js'
+import { CategoryIcon, lookOf } from '../lib/categoryLook.jsx'
+import { linkedRecords } from '../components/RecordList.jsx'
 import { Receipt, HandCoins, UserRound, Plus, AlertTriangle } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm, live } from '../data/useFarm.jsx'
@@ -8,7 +13,7 @@ import { formatDZD } from '../engine/money.js'
 
 // Money of the farm: profit (realised, per batch), what customers owe, what
 // the farm owes, cash in and out (labelled «ليس ربحًا»), workers.
-export default function Money() {
+function DebtsTab() {
   const { t, lang, date } = useI18n()
   const { data, engine, can } = useFarm()
   const { open, available } = useActions()
@@ -32,7 +37,6 @@ export default function Money() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">{t('money.title')}</h1>
       <div className="flex gap-2 flex-wrap">
         {available('addExpense') && <Button icon={Receipt} onClick={() => open('addExpense')}>{t('actions.addExpense')}</Button>}
         {available('otherIncome') && <Button variant="soft" icon={Plus} onClick={() => open('otherIncome')}>{t('income.title')}</Button>}
@@ -89,5 +93,133 @@ function DebtList({ title, rows, name, money, date, action }) {
         </div>
       ))}
     </section>
+  )
+}
+
+// «المصاريف»: like a wallet — the total on top, each category with its colour,
+// then every spending as its own card (icon, category, batch, date, amount).
+function ExpensesTab() {
+  const { t, lang, date, num } = useI18n()
+  const { data, store, can } = useFarm()
+  const { open, available } = useActions()
+  const [batchId, setBatchId] = useState('')
+  const [category, setCategory] = useState('')
+  const [q, setQ] = useState('')
+  const [voiding, setVoiding] = useState(null)
+  const batches = live(data.batches)
+  const name = (id) => batches.find((b) => b.id === id)?.name || ''
+  const money = (c) => formatDZD(c, { lang })
+  const all = useMemo(() => expenseRows(data.money, { batchId: batchId || null }), [data.money, batchId])
+  const summary = useMemo(() => expenseSummary(all), [all])
+  const query = q.trim().toLowerCase()
+  const rows = all.filter((r) => (!category || r.category === category) && (!query || (r.label || '').toLowerCase().includes(query)))
+
+  return (
+    <div className="space-y-3">
+      {available('addExpense') && (
+        <Button block icon={Plus} onClick={() => open('addExpense', batchId ? { batchId } : {})}>{t('exp.add')}</Button>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="tile p-3 col-span-2">
+          <p className="text-xs font-bold text-ink-soft">{t('exp.total')}</p>
+          <p className="text-3xl font-extrabold text-leaf-700 tabular-nums">{money(summary.totalC)}</p>
+        </div>
+        <div className="tile p-3">
+          <p className="text-xs font-bold text-ink-soft">{t('exp.count')}</p>
+          <p className="text-2xl font-extrabold text-leaf-700">{num(summary.count)}</p>
+        </div>
+        <div className="tile p-3">
+          <p className="text-xs font-bold text-ink-soft">{t('exp.top')}</p>
+          {summary.byCategory[0]
+            ? <p className="text-lg font-extrabold" style={{ color: lookOf(summary.byCategory[0].category).color }}>{t(`catShort.${summary.byCategory[0].category}`)}</p>
+            : <p className="text-lg font-extrabold text-ink-faint">—</p>}
+        </div>
+      </div>
+
+      {summary.byCategory.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {summary.byCategory.map((c) => {
+            const on = category === c.category
+            const { color } = lookOf(c.category)
+            return (
+              <button key={c.category} type="button" onClick={() => setCategory(on ? '' : c.category)} aria-pressed={on}
+                className={`shrink-0 flex items-center gap-2 rounded-2xl border px-2.5 py-2 bg-white ${on ? 'ring-2' : 'border-cream-200'}`}
+                style={on ? { borderColor: color, '--tw-ring-color': color } : undefined}>
+                <CategoryIcon category={c.category} size="sm" />
+                <span className="text-start">
+                  <span className="block text-xs font-bold" style={{ color }}>{t(`catShort.${c.category}`)}</span>
+                  <span className="block text-sm font-extrabold text-leaf-700 tabular-nums">{money(c.amountC)}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <Select label={t('nav.batches')} value={batchId} onChange={setBatchId}
+          options={[{ value: '', label: t('exp.allBatches') }, ...batches.map((b) => ({ value: b.id, label: b.name }))]} />
+        <label className="block">
+          <span className="label flex items-center gap-1"><Search className="w-4 h-4" />{t('records.search')}</span>
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('exp.search')} />
+        </label>
+      </div>
+
+      {rows.length === 0 ? (
+        <Empty icon={Receipt}>{all.length ? t('exp.noMatch') : t('exp.none')}</Empty>
+      ) : (
+        <ul className="space-y-2">
+          {rows.map((r) => {
+            const { color } = lookOf(r.category)
+            const where = r.batchIds.length === 0 ? (r.type === 'feedPurchase' ? t('exp.store') : t('exp.farmWide'))
+              : r.batchIds.length === 1 ? name(r.batchIds[0]) : t('exp.shared', { n: num(r.batchIds.length) })
+            return (
+              <li key={r.id} className="tile p-3 flex items-center gap-3">
+                <CategoryIcon category={r.category} />
+                <div className="grow min-w-0">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-lg font-extrabold" style={{ color }}>{t(`catShort.${r.category}`)}</p>
+                    <p className="text-lg font-extrabold text-leaf-700 tabular-nums shrink-0">{money(r.amountC)}</p>
+                  </div>
+                  <p className="text-sm text-ink-soft">
+                    <span className="font-bold text-leaf-700">{where}</span>
+                    {r.type === 'feedPurchase' && r.feedType && <> · {t(`feed.${r.feedType}`)} · {t('exp.bags', { n: num(r.bags) })}</>}
+                    <span className="text-ink-faint"> · {date(r.date)}</span>
+                  </p>
+                  {r.label && <p className="text-xs text-ink-faint truncate">{r.label}</p>}
+                </div>
+                {can.owner && r.type !== 'chicks' && (
+                  <button type="button" onClick={() => setVoiding(r)} aria-label={t('exp.void')}
+                    className="min-h-tap min-w-[40px] rounded-xl text-ink-faint hover:bg-cream-200 inline-flex items-center justify-center"><Ban className="w-5 h-5" /></button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      <Confirm open={Boolean(voiding)} title={t('common.void')} needReason tone="danger"
+        message={voiding ? `${t(`catShort.${voiding.category}`)} · ${money(voiding.totalC)} · ${date(voiding.date)}` : ''}
+        onCancel={() => setVoiding(null)}
+        onConfirm={async (reason) => {
+          const rec = (data.money || []).find((m) => m.id === voiding.id)
+          setVoiding(null)
+          if (rec) for (const [c, id] of linkedRecords(rec, 'money', data, true)) await store.voidRecord(c, id, reason)
+        }} />
+    </div>
+  )
+}
+
+export default function Money() {
+  const { t } = useI18n()
+  const { can } = useFarm()
+  const [tab, setTab] = useState('expenses')
+  if (!can.seesMoney) return <Empty>{t('common.notEnoughData')}</Empty>
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-extrabold text-leaf-700">{t('exp.title')}</h1>
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'expenses', label: t('exp.tabExpenses') }, { value: 'debts', label: t('exp.tabDebts') }]} />
+      {tab === 'expenses' ? <ExpensesTab /> : <DebtsTab />}
+    </div>
   )
 }

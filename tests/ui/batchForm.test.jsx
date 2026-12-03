@@ -23,7 +23,7 @@ describe('BatchForm', () => {
     setup()
     type('عدد الكتاكيت المستلمة', '1000')
     type('ثمن الكتكوت الواحد', '100')
-    expect(screen.getByTestId('batch-total').textContent).toBe('100 000 دج')
+    expect(screen.getByTestId('batch-total').textContent).toBe('100 000 دج')
   })
 
   it('cannot be saved until the age or the hatch date is given', () => {

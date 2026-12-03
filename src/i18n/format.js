@@ -1,5 +1,5 @@
 // Numbers and dates the same way in Arabic and French: Latin digits (0-9),
-// a space between thousands, a comma for decimals, dates as dd/mm/yyyy.
+// a no-break space between thousands, a comma for decimals, dates as dd/mm/yyyy.
 // Algerian farmers read Latin digits in both languages.
 
 const NBSP = /[  ]/g
@@ -11,7 +11,9 @@ export function formatNumber(n, lang = 'ar', decimals = 0) {
     maximumFractionDigits: decimals,
     numberingSystem: 'latn',
   }).format(n)
-  return s.replace(NBSP, ' ')
+  // U+00A0 (not a plain space): it keeps the digit groups in one piece inside
+  // Arabic text; a plain space lets the screen reorder them («000 485 1»).
+  return s.replace(NBSP, ' ')
 }
 
 export function formatDate(iso, lang = 'ar') {

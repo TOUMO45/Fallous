@@ -52,7 +52,7 @@ describe('parseAmountInput', () => {
 describe('formatDZD', () => {
   it('rounds only when showing', () => {
     expect(formatDZD(toC(315.789), { lang: 'fr', decimals: 2 })).toBe('315,79 DA')
-    expect(formatDZD(toC(14000), { lang: 'ar' })).toBe('14 000 دج')
+    expect(formatDZD(toC(14000), { lang: 'ar' })).toBe('14 000 دج')
     expect(formatDZD(null, { lang: 'ar' })).toBe('—')
   })
 })

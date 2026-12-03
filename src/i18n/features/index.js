@@ -15,8 +15,9 @@ import report from './report.js'
 import settings from './settings.js'
 import access from './access.js'
 import home from './home.js'
+import expenses from './expenses.js'
 
-export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard, report, settings, access, home]
+export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard, report, settings, access, home, expenses]
 
 // Deep merge: two feature files may add keys to the same section.
 export function mergeDeep(...objs) {
