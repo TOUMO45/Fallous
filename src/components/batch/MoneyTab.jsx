@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n/I18nProvider.jsx'
+import { CategoryIcon, lookOf } from '../../lib/categoryLook.jsx'
 import { useFarm, live } from '../../data/useFarm.jsx'
 import { Stat, Notice, Button } from '../ui/index.jsx'
 import RecordList from '../RecordList.jsx'
@@ -52,12 +53,15 @@ export default function MoneyTab({ batch, result: r, extra }) {
         <h3 className="font-bold">{t('money.byCategory')}</h3>
         {categories.length === 0 && <p className="text-sm text-ink-faint">{t('common.notEnoughData')}</p>}
         {categories.map(([cat, v]) => (
-          <div key={cat} className="space-y-0.5">
-            <div className="flex justify-between text-sm">
-              <span>{cat === 'chicks' ? t('kind.chicks') : t(`cat.${cat}`)}</span>
-              <span className="font-semibold">{money(v)} <span className="text-ink-faint font-normal">· {num(totalCost > 0 ? (v / totalCost) * 100 : 0, 1)} %</span></span>
+          <div key={cat} className="flex items-center gap-3">
+            <CategoryIcon category={cat} />
+            <div className="grow min-w-0 space-y-1">
+              <div className="flex justify-between gap-2">
+                <span className="font-bold" style={{ color: lookOf(cat).color }}>{t(`catShort.${cat}`)}</span>
+                <span className="font-extrabold text-leaf-700 tabular-nums">{money(v)} <span className="text-ink-faint font-normal text-sm">· {num(totalCost > 0 ? (v / totalCost) * 100 : 0, 1)} %</span></span>
+              </div>
+              <div className="h-2 rounded-full bg-cream-200"><div className="h-2 rounded-full" style={{ backgroundColor: lookOf(cat).color, width: `${totalCost > 0 ? Math.max(0, (v / totalCost) * 100) : 0}%` }} /></div>
             </div>
-            <div className="h-2 rounded-full bg-cream-200"><div className="h-2 rounded-full bg-corn-500" style={{ width: `${totalCost > 0 ? Math.max(0, (v / totalCost) * 100) : 0}%` }} /></div>
           </div>
         ))}
       </section>

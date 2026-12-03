@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams, Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ArrowLeft, AlertTriangle } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
@@ -36,6 +36,8 @@ export default function BatchDetail() {
   const { open, available } = useActions()
   const [params] = useSearchParams()
   const [tab, setTab] = useState(params.get('tab') || 'summary')
+  // a link to another tab of the same batch («?tab=health») switches to it
+  useEffect(() => { const p = params.get('tab'); if (p) setTab(p) }, [params])
   const [closing, setClosing] = useState(false)
   const [accepting, setAccepting] = useState(false)
   const batch = data.batches.find((b) => b.id === id)

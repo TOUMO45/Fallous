@@ -17,6 +17,7 @@ import { dayN, diffDays } from '../engine/dates.js'
 import { formatDZD } from '../engine/money.js'
 import { scheduleView } from '../engine/vaccines.js'
 import { vaccineLabel } from '../lib/vaccineLabel.js'
+import { days } from '../i18n/plural.js'
 
 const PICK_KEY = 'fallous.homeBatch'
 
@@ -75,7 +76,7 @@ export default function Home() {
     const d = diffDays(asOf, v.date)
     if (d === 0) return t('home.vaccineWhen.today')
     if (d === 1) return t('home.vaccineWhen.tomorrow')
-    return t('home.vaccineWhen.upcoming', { n: num(d) })
+    return t('home.vaccineWhen.upcoming', { n: days(d, lang) })
   }
 
   // four big tiles of the concept; a worker gets «تلقيح» instead of «مصروف»
@@ -127,7 +128,7 @@ export default function Home() {
           {r && (
             <div className="space-y-2">
               <div className="grid grid-cols-3 gap-2">
-                <Kpi icon={CalendarDays} label={t('kpi.age')} value={t('kpi.ageDays', { n: num(Math.max(1, dayN(batch, asOf) || 1)) })} />
+                <Kpi icon={CalendarDays} label={t('kpi.age')} value={days(Math.max(1, dayN(batch, asOf) || 1), lang)} />
                 <Kpi icon={Bird} label={t('kpi.liveBirds')} value={num(r.live)} to={`/batches/${batch.id}?tab=daily`} />
                 <Kpi icon={Percent} label={t('kpi.mortalityPct')} ltr value={`${num(r.mortalityPct ?? 0, r.mortalityPct && r.mortalityPct < 10 ? 1 : 0)}%`} to={`/batches/${batch.id}?tab=daily`} />
               </div>

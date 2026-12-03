@@ -27,7 +27,16 @@ export default function VoiceSheet({ open, onClose, onSave, ctx = {} }) {
   }), [settings, engine, data.batches, t])
   const readerCtx = useMemo(() => ({
     liveOf: (id) => engine.batches[id]?.live ?? 0,
-    stageOf: (id, iso) => feedStageOn(batches.find((b) => b.id === id), iso),
+    // the batch's feed programme; else the feed last given to it; else the only feed in stock
+    stageOf: (id, iso) => {
+      const planned = feedStageOn(batches.find((b) => b.id === id), iso)
+      if (planned) return planned
+      const last = live(data.ops).filter((o) => o.type === 'feedIssue' && o.batchId === id && o.date <= iso)
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.seq || 0) - (a.seq || 0))[0]
+      if (last) return last.feedType
+      const inStock = Object.entries(engine.feed?.byType || {}).filter(([, v]) => v.stockKg > 0).map(([k]) => k)
+      return inStock.length === 1 ? inStock[0] : null
+    },
     // the vaccination of the programme due around that day (today, late, or within 3 days)
     scheduleOf: (id, iso) => {
       const batch = batches.find((b) => b.id === id)
@@ -38,7 +47,7 @@ export default function VoiceSheet({ open, onClose, onSave, ctx = {} }) {
         .sort((a, b) => a.date.localeCompare(b.date))
       return views[0]?.id || null
     },
-  }), [batches, data.schedule, data.ops, engine.batches])
+  }), [batches, data.schedule, data.ops, engine.batches, engine.feed])
   const wages = (engine.debts?.payables || []).filter((p) => p.category === 'labor' && p.dueC > 0)
   const receivables = (engine.debts?.receivables || []).filter((r) => r.dueC > 0)
   const undo = async (writes) => {

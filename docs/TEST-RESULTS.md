@@ -1,12 +1,12 @@
-# Test results — 2 December 2026
+# Test results — 3 December 2026
 
 ## Automated
 
 | Suite | Command | Result |
 |---|---|---|
-| Unit, engine, data, UI, voice, reports, full journey | `npm test` | 41 files, **332 / 332 passed** |
+| Unit, engine, data, UI, voice, reports, full journey | `npm test` | 45 files, **367 / 367 passed** |
 | Firestore security rules (emulator) | `npm run test:rules` | **27 / 27 passed** |
-| Voice parser corpus (typed Darija / French sentences) | part of `npm test` | **62 / 62 understood (100 %)** — see [voice-corpus-results.md](voice-corpus-results.md) |
+| Voice parser corpus (typed Darija / French sentences) | part of `npm test` | **88 / 88 understood (100 %)** — see [voice-corpus-results.md](voice-corpus-results.md) |
 
 `tests/journey.test.js` runs the whole cycle of requirements §21 through the same builders, store and
 engine the app uses: batch 1000 × 100 DA → feed bought and issued → medicine, worker, litter, heating,
@@ -17,7 +17,7 @@ collection (no new revenue) → feed left in the shed settled, worker paid (no n
 (checklist passes, realised profit = net profit) → report (every summary number is the engine's) →
 sending every record again duplicates nothing.
 
-The 62 voice sentences were written by the builder, not recorded from farmers. They test the parser on
+The 88 voice sentences (broiler work in Darija and French, with market amounts: «مليون» = 10 000 DA, «ألف» in centimes) were written by the builder, not recorded from farmers. They test the parser on
 text; speech-to-text quality on real voices is not measured yet.
 
 ## Browser run on the Firebase emulators (phone size 375 × 812)
@@ -57,6 +57,15 @@ sent (now warned); the closed-batch profit was readable by workers (moved to the
 «after the birds left»; feed handed out before its purchase was entered was never priced; a reception date in
 the future was accepted; invite codes could be reused and a removed member stayed on «loading». A new test
 checks that every translation key used by the code exists in Arabic and French.
+
+## 3 December 2026: redesign and voice rebuild
+
+- New look from the owner's brand concept (chick logo, #F7C948 / #173D32 / #FFF9EF / #F28C45 / #64756D), home screen like the mockup, «المزيد» page.
+- Expenses: one card per spending with its category's icon and colour, totals and filters; coloured category tiles in the form.
+- Numbers in Arabic text keep their digit groups (a no-break space instead of a plain space: «1 485 000» no longer shows as «000 485 1»).
+- Voice rebuilt on the behaviour of Kati3i's: Darija numbers, market centimes and millions, saves by itself when sure (with «تراجع»), one card for doubts, a new batch in one sentence, several records in one sentence.
+- Vaccinations of days 7, 14 and 21 named «تلقيح 7 أيام (الأسبوع الأول)», «تلقيح 14 يومًا (الأسبوع الثاني)», «تلقيح 21 يومًا (الأسبوع الثالث)». No single national schedule with vaccine names was found, so the app names the week and leaves the vaccine to the vet.
+- Arabic day counts: «يوم واحد، يومين، 5 أيام، 21 يومًا».
 
 ## Not tested
 
