@@ -16,8 +16,9 @@ import settings from './settings.js'
 import access from './access.js'
 import home from './home.js'
 import expenses from './expenses.js'
+import voiceFlow from './voiceFlow.js'
 
-export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard, report, settings, access, home, expenses]
+export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard, report, settings, access, home, expenses, voiceFlow]
 
 // Deep merge: two feature files may add keys to the same section.
 export function mergeDeep(...objs) {

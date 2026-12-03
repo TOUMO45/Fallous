@@ -47,13 +47,36 @@ describe('draftSummary', () => {
 })
 
 describe('applyChoice', () => {
-  it('the amount chosen for «مليون» replaces the amount field of the draft', () => {
-    const d = { kind: 'expense', fields: { category: 'electricity', total: 20000, paidNow: 20000 } }
-    expect(applyChoice(d, 'amount', 2000000).fields).toMatchObject({ total: 2000000, paidNow: 2000000 })
+  it('switching to the other reading of the amount keeps the first one to switch back', () => {
+    const d = { kind: 'expense', fields: { category: 'medicine', total: 300 }, money: { field: 'total', how: 'centimes', alt: 30000, sure: false } }
+    const c = applyChoice(d, 'total', 30000)
+    expect(c.fields.total).toBe(30000)
+    expect(c.money).toMatchObject({ alt: 300, sure: true })
   })
-  it('choosing centimes divides the price', () => {
-    const d = { kind: 'feedPurchase', fields: { bags: 4, bagPrice: 3500 } }
-    expect(applyChoice(d, 'currency', 35).fields.bagPrice).toBe(35)
+  it('a field typed on the card', () => {
+    expect(applyChoice({ kind: 'batch', fields: { received: 1000 } }, 'unitPrice', 110).fields.unitPrice).toBe(110)
+  })
+})
+
+describe('what is saved from a voice record', () => {
+  it('«5 فالليل و3 فالنهار»: two linked death records, checked one after the other', () => {
+    const w = draftToWrites({ id: 'm1', kind: 'mortality', batchId: 'b1', date: '2026-12-10', fields: { count: 8 }, parts: [{ count: 5, period: 'night' }, { count: 3, period: 'day' }] }, env)
+    expect(w.map((x) => [x.id, x.data.count, x.data.period])).toEqual([['m1-0', 5, 'night'], ['m1-1', 3, 'day']])
+  })
+  it('a sale with nothing said about payment is paid in full; «كريدي» leaves it owed', () => {
+    const paid = draftToWrites({ id: 's1', kind: 'sale', batchId: 'b1', date: '2026-12-10', fields: { count: 10, kind: 'head', unitPrice: 800, paidAll: true } }, env)
+    expect(paid.find((x) => x.data.type === 'payment').data.amountC).toBe(toC(8000))
+    const credit = draftToWrites({ id: 's2', kind: 'sale', batchId: 'b1', date: '2026-12-10', fields: { count: 10, kind: 'head', unitPrice: 800, paidNow: 0 } }, env)
+    expect(credit.some((x) => x.data.type === 'payment')).toBe(false)
+  })
+  it('feed bought by voice is paid on the spot unless «كريدي»', () => {
+    const w = draftToWrites({ id: 'f1', kind: 'feedPurchase', date: '2026-12-10', fields: { bags: 4, feedType: 'demarrage', bagPrice: 3500 } }, env)
+    expect(w.find((x) => x.data.type === 'payment').data.amountC).toBe(toC(14000))
+  })
+  it('«زوج قارورات بـ 400 للوحدة»: 2 × 400 paid', () => {
+    const w = draftToWrites({ id: 'e1', kind: 'expense', batchId: 'b1', date: '2026-12-10', fields: { category: 'heating', qty: 2, unitPrice: 400, paid: true } }, env)
+    expect(w.find((x) => x.data.type === 'expense').data.totalC).toBe(toC(800))
+    expect(w.find((x) => x.data.type === 'payment').data.amountC).toBe(toC(800))
   })
 })
 

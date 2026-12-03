@@ -60,6 +60,32 @@ describe('Darija and Arabic numbers', () => {
   })
 })
 
+describe('market millions (the number is kept in millions; the amount reader turns it into dinars)', () => {
+  const first = (s) => parseNumberWords(s)[0]
+  it('«مليون» alone, «مليونين», «مليون ونص», «زوج ملاين وربع»', () => {
+    expect(first('مليون')).toMatchObject({ value: 1, unitHint: 'million' })
+    expect(first('مليونين')).toMatchObject({ value: 2, unitHint: 'million' })
+    expect(first('مليون ونص')).toMatchObject({ value: 1.5, unitHint: 'million' })
+    expect(first('زوج ملاين وربع')).toMatchObject({ value: 2.25, unitHint: 'million' })
+  })
+  it('millions and thousands together: «زوج ملاين وخمسمية ألف» = 2,5 millions', () => {
+    expect(first('زوج ملاين وخمسمية ألف')).toMatchObject({ value: 2.5, unitHint: 'million' })
+    expect(first('12 مليون')).toMatchObject({ value: 12, unitHint: 'million' })
+  })
+  it('«بريكة» is one market million; «مليار» is noted', () => {
+    expect(first('بريكة')).toMatchObject({ value: 1, unitHint: 'million' })
+    expect(first('زوج بريكات')).toMatchObject({ value: 2, unitHint: 'million' })
+    expect(first('مليار')).toMatchObject({ value: 1, unitHint: 'milliard' })
+  })
+  it('a thousand word is noted (Algerians count thousands in centimes)', () => {
+    expect(first('عشرين ألف')).toMatchObject({ value: 20000, thousandWord: true })
+    expect(first('20000')).toMatchObject({ value: 20000, thousandWord: false })
+  })
+  it('«دورو» is 5 centimes, not a franc', () => {
+    expect(first('عشرين دورو')).toMatchObject({ value: 20, unitHint: 'douro' })
+  })
+})
+
 describe('digits next to words', () => {
   it('a digit then a number word are two numbers', () => {
     expect(values('الكوطة 1 تسعمية وخمسين')).toEqual([1, 950])

@@ -14,25 +14,43 @@ export function draftToWrites(d, env) {
   switch (d.kind) {
     case 'batch':
       return buildBatch({ ...f, id: d.id, receivedDate: d.date, number: f.number ?? env.nextNumber, name: f.name || env.defaultName?.(f.number ?? env.nextNumber) }, env.settings)
-    case 'feedPurchase':
-      return buildFeedPurchase({ ...f, id: d.id, date: d.date, bagKg: f.bagKg || env.settings.bagKgDefault || 50 })
+    case 'feedPurchase': {
+      // bought in cash unless «كريدي» was said
+      const paidNow = f.paidNow ?? (f.bagPrice != null && f.bags ? f.bagPrice * f.bags : undefined)
+      return buildFeedPurchase({ ...f, paidNow, id: d.id, date: d.date, bagKg: f.bagKg || env.settings.bagKgDefault || 50 })
+    }
     case 'feedIssue':
       return buildFeedMove({ kind: 'feedIssue', id: d.id, batchId: d.batchId, feedType: f.feedType, kg: f.kg, bags: f.bags, bagKg: env.settings.bagKgDefault || 50, date: d.date })
-    case 'mortality':
-      return buildMortality({ ...f, id: d.id, batchId: d.batchId, date: d.date, live, linkId: d.linkId })
+    case 'mortality': {
+      if (!d.parts?.length) return buildMortality({ ...f, id: d.id, batchId: d.batchId, date: d.date, live, linkId: d.linkId })
+      // «5 فالليل و3 فالنهار»: one record per part, linked, the same ids on a retry
+      let left = live
+      return d.parts.flatMap((part, i) => {
+        const w = buildMortality({ ...part, id: `${d.id}-${i}`, batchId: d.batchId, date: d.date, live: left, linkId: d.id })
+        left -= part.count
+        return w
+      })
+    }
     case 'weight':
       return f.avgG != null
         ? buildWeight({ id: d.id, batchId: d.batchId, date: d.date, mode: 'total', sampleCount: 1, totalKg: f.avgG / 1000 })
         : buildWeight({ id: d.id, batchId: d.batchId, date: d.date, mode: 'total', sampleCount: f.sampleCount, totalKg: f.totalKg })
     case 'vaccination':
       return buildVaccination({ ...f, id: d.id, batchId: d.batchId, date: d.date, live })
-    case 'sale':
-      return buildSale({ ...f, id: d.id, batchId: d.batchId, date: d.date, live })
+    case 'sale': {
+      // paid in full unless an amount paid or «كريدي» was said
+      const total = f.unitPrice != null ? f.unitPrice * (f.kind === 'head' ? (f.count || 0) : (f.weightKg || 0)) : undefined
+      const paidNow = f.paidAll ? total : f.paidNow
+      return buildSale({ ...f, paidNow, id: d.id, batchId: d.batchId, date: d.date, live })
+    }
     case 'payment':
     case 'collection':
       return buildPayment({ id: d.id, againstId: f.againstId, direction: f.direction || (d.kind === 'collection' ? 'in' : 'out'), amount: f.amount, date: d.date, dueC: f.againstId ? env.dueOf(f.againstId) : null })
-    case 'expense':
-      return buildExpense({ ...f, id: d.id, date: d.date, allocations: d.batchId ? [{ batchId: d.batchId, pct: 100 }] : [] })
+    case 'expense': {
+      const total = f.qty != null && f.unitPrice != null ? f.qty * f.unitPrice : f.total
+      const paidNow = f.paidNow ?? (f.paid ? total : undefined)
+      return buildExpense({ ...f, paidNow, id: d.id, date: d.date, allocations: d.batchId ? [{ batchId: d.batchId, pct: 100 }] : [] })
+    }
     default:
       throw Object.assign(new Error('voice.err.kind'), { key: 'voice.err.kind' })
   }
@@ -52,14 +70,10 @@ export function draftSummary(d, env) {
   }
 }
 
-// The farmer's answer to a question (which amount, which currency, which breed).
-const AMOUNT_FIELD = { batch: 'unitPrice', feedPurchase: 'bagPrice', sale: 'unitPrice', expense: 'total', payment: 'amount', collection: 'amount' }
+// The farmer switches the amount to its other reading (dinars ↔ centimes),
+// or types a field the reader could not hear.
 export function applyChoice(d, field, value) {
-  const fields = { ...d.fields }
-  if (field === 'amount' || field === 'currency') {
-    const key = AMOUNT_FIELD[d.kind]
-    if (key) fields[key] = value
-    if (d.kind === 'expense' && fields.paidNow != null) fields.paidNow = value
-  } else fields[field] = value
+  const fields = { ...d.fields, [field]: value }
+  if (d.money && d.money.field === field) return { ...d, fields, money: { ...d.money, alt: d.fields[field], how: 'chosen', sure: true } }
   return { ...d, fields }
 }

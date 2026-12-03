@@ -62,10 +62,17 @@ add(900, 'تسعميه')
 add(2000, 'الفين', 'الفان')
 const HUNDRED = new Set(['ميه', 'ميا', 'مائه', 'مايه', 'cent', 'cents'].map(normalizeText))
 const THOUSAND = new Set(['الف', 'الاف', 'آلاف', 'لاف', 'mille'].map(normalizeText))
-const MILLION = new Set(['مليون', 'ملاين', 'ملايين', 'ملاين', 'million', 'millions'].map(normalizeText))
+// «مليون» / «بريكة» is the market million: 1 000 000 centimes (the amount
+// reader turns it into 10 000 DA). The number is kept in millions here.
+const MILLION = new Set(['مليون', 'ملاين', 'ملايين', 'million', 'millions', 'بريكه', 'بريكات', 'brique', 'briques'].map(normalizeText))
+const TWO_MILLION = new Set(['مليونين', 'مليونان'].map(normalizeText))
+const MILLIARD = new Set(['مليار', 'ملايير', 'milliard', 'milliards'].map(normalizeText))
+const HALF = new Set(['نص', 'نصف', 'demi'].map(normalizeText))
+const QUARTER = new Set(['ربع', 'quart'].map(normalizeText))
 const JOIN = new Set(['و', 'et'])
 const HINTS = [
-  [['فرنك', 'فرانك', 'franc', 'francs', 'دورو', 'دوروا'], 'franc'],
+  [['فرنك', 'فرانك', 'franc', 'francs'], 'franc'],
+  [['دورو', 'دوروا', 'douro', 'douros'], 'douro'],
   [['سنتيم', 'سانتيم', 'centime', 'centimes'], 'centime'],
 ]
 
@@ -80,6 +87,8 @@ function read(token) {
   if (HUNDRED.has(token)) return { kind: 'hundred', value: 100 }
   if (THOUSAND.has(token)) return { kind: 'thousand', value: 1000 }
   if (MILLION.has(token)) return { kind: 'million', value: 1e6 }
+  if (TWO_MILLION.has(token)) return { kind: 'million', value: 1e6, count: 2 }
+  if (MILLIARD.has(token)) return { kind: 'milliard', value: 1e9 }
   return null
 }
 
@@ -94,43 +103,94 @@ export function readToken(token) {
   return null
 }
 
+// One run of number words from token i: { value, thousandWord, end } (end = last token used).
+function readRun(tokens, i) {
+  let total = 0
+  let current = 0
+  let thousandWord = false
+  let prevDigits = null
+  let j = i
+  for (; j < tokens.length; j++) {
+    const tok = tokens[j]
+    if (JOIN.has(tok) && j + 1 < tokens.length && readToken(tokens[j + 1])?.kind !== 'million') {
+      if (readToken(tokens[j + 1])) continue
+    }
+    const r = readToken(tok)
+    if (!r || r.kind === 'million' || r.kind === 'milliard') break
+    if (j > i && r.prefix && r.prefix !== 'و') break // «… ب …» starts a new number
+    if (r.kind === 'thousand') { current = (current || 1) * 1000; total += current; current = 0; prevDigits = null; thousandWord = true; continue }
+    if (r.kind === 'hundred') { current = current > 0 && current < 10 ? current * 100 : current + 100; prevDigits = null; continue }
+    // «3 500» written with a space between thousands
+    if (NUM.test(tok) && prevDigits != null && /^\d{3}$/.test(tok) && /^\d{1,3}$/.test(prevDigits)) {
+      current = current * 1000 + Number(tok)
+      prevDigits = tok
+      continue
+    }
+    if (NUM.test(tok) && j > i && prevDigits == null && current + total > 0) break // two separate digit numbers
+    if (!NUM.test(tok) && r.kind === 'n' && prevDigits != null) break // «1 تسعمية»: a digit then a word starts a new number
+    current += r.value
+    prevDigits = NUM.test(tok) ? tok : null
+  }
+  return { value: total + current, thousandWord, end: j - 1 }
+}
+
+// After a million word at index m: «ونص», «وربع», or «وخمسمية ألف» → the part
+// of a million to add, and the last token used.
+function millionTail(tokens, m) {
+  let k = m + 1
+  const tok = tokens[k]
+  if (!tok) return { add: 0, end: m }
+  let word = tok
+  if (JOIN.has(tok)) { k += 1; word = tokens[k] || '' } else if (tok.startsWith('و') && tok.length > 1) word = tok.slice(1)
+  else return { add: 0, end: m }
+  if (HALF.has(word)) return { add: 0.5, end: k }
+  if (QUARTER.has(word)) return { add: 0.25, end: k }
+  // «وخمسمية ألف»: read the rest as its own run (from the bare word)
+  const rest = [word, ...tokens.slice(k + 1)]
+  const r = readRun(rest, 0)
+  if (r.value > 0 && r.thousandWord && r.value < 1e6) return { add: r.value / 1e6, end: k + r.end }
+  return { add: 0, end: m }
+}
+
 export function parseNumberWords(text) {
   const tokens = tokenize(text)
   const out = []
   let i = 0
   while (i < tokens.length) {
     const first = readToken(tokens[i])
-    if (!first || first.kind === 'million') { i++; continue }
+    if (!first) { i++; continue }
     const start = i
-    let total = 0
-    let current = 0
+    let value
+    let thousandWord = false
+    let end
     let unitHint = null
-    let prevDigits = null
-    let j = i
-    for (; j < tokens.length; j++) {
-      const tok = tokens[j]
-      if (JOIN.has(tok) && j + 1 < tokens.length && readToken(tokens[j + 1])) continue
-      const r = readToken(tok)
-      if (!r) break
-      if (j > start && r.prefix && r.prefix !== 'و') break // «… ب …» starts a new number
-      if (r.kind === 'million') { unitHint = 'million'; j++; break }
-      if (r.kind === 'thousand') { current = (current || 1) * 1000; total += current; current = 0; prevDigits = null; continue }
-      if (r.kind === 'hundred') { current = current > 0 && current < 10 ? current * 100 : current + 100; prevDigits = null; continue }
-      // «3 500» written with a space between thousands
-      if (NUM.test(tok) && prevDigits != null && /^\d{3}$/.test(tok) && /^\d{1,3}$/.test(prevDigits)) {
-        current = current * 1000 + Number(tok)
-        prevDigits = tok
-        continue
+    if (first.kind === 'million' || first.kind === 'milliard') {
+      // «مليون» / «مليونين» / «مليار» alone
+      value = first.count || 1
+      end = i
+      unitHint = first.kind
+    } else {
+      const run = readRun(tokens, i)
+      value = run.value
+      thousandWord = run.thousandWord
+      end = run.end
+      const nextR = readToken(tokens[end + 1] || '')
+      if (nextR && (nextR.kind === 'million' || nextR.kind === 'milliard') && !nextR.prefix) {
+        end += 1
+        unitHint = nextR.kind
+        if (nextR.count) value *= nextR.count
       }
-      if (NUM.test(tok) && j > start && prevDigits == null && current + total > 0) break // two separate digit numbers
-      if (!NUM.test(tok) && r.kind === 'n' && prevDigits != null) break // «1 تسعمية»: a digit then a word starts a new number
-      current += r.value
-      prevDigits = NUM.test(tok) ? tok : null
     }
-    const next = tokens[j]
+    if (unitHint === 'million') {
+      const tail = millionTail(tokens, end)
+      value += tail.add
+      end = tail.end
+      thousandWord = false
+    }
+    const next = tokens[end + 1]
     if (!unitHint && next) for (const [words, hint] of HINTS) if (words.map(normalizeText).includes(next)) unitHint = hint
-    out.push({ value: total + current, unitHint, startToken: start, endToken: j - 1 })
-    i = Math.max(j, i + 1)
+    out.push({ value, unitHint, thousandWord, startToken: start, endToken: end })
+    i = Math.max(end + 1, i + 1)
   }
   return out
 }

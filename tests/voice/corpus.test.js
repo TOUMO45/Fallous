@@ -12,6 +12,10 @@ const ctx = {
   currentBatchId: 'b1',
   asOf: '2026-12-10',
   openWageDebts: [],
+  openReceivables: [{ id: 'r1', party: 'علي' }, { id: 'r2', party: 'محمد' }],
+  liveOf: () => 950,
+  stageOf: () => 'croissance',
+  scheduleOf: () => 's7',
 }
 
 function check(c) {
@@ -27,7 +31,7 @@ function check(c) {
   if (e.count != null && r.drafts.length !== e.count) problems.push(`drafts ${r.drafts.length} ≠ ${e.count}`)
   if (e.batchId && d.batchId !== e.batchId) problems.push(`batch ${d.batchId} ≠ ${e.batchId}`)
   if (e.date && d.date !== e.date) problems.push(`date ${d.date} ≠ ${e.date}`)
-  if (e.ambiguity && !r.ambiguities.some((a) => a.field === e.ambiguity)) problems.push(`no ${e.ambiguity} question`)
+  if (e.how && d.money?.how !== e.how) problems.push(`read as ${d.money?.how} ≠ ${e.how}`)
   return problems
 }
 
@@ -36,7 +40,7 @@ const passed = results.filter((r) => !r.problems.length).length
 const rate = passed / results.length
 
 describe('Darija corpus', () => {
-  it(`has at least 60 sentences (${results.length})`, () => { expect(results.length).toBeGreaterThanOrEqual(60) })
+  it(`has at least 80 sentences (${results.length})`, () => { expect(results.length).toBeGreaterThanOrEqual(80) })
   it(`understands at least 90 % of them (${(rate * 100).toFixed(1)} %)`, () => { expect(rate).toBeGreaterThanOrEqual(0.9) })
 })
 
