@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ClipboardCheck, Wheat, Wallet, Search, History, CloudOff, Settings, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ClipboardCheck, Wheat, Wallet, Search, History, CloudOff, Settings, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm } from '../data/useFarm.jsx'
 
@@ -12,6 +12,7 @@ export default function More() {
     can.dailyEntry && { to: '/round', icon: ClipboardCheck, label: t('more.round') },
     { to: '/feed', icon: Wheat, label: t('more.feed') },
     can.seesMoney && { to: '/money', icon: Wallet, label: t('more.money') },
+    can.seesMoney && { to: '/advisor', icon: GraduationCap, label: t('adv.title') },
     { to: '/records', icon: Search, label: t('more.records') },
     can.seesMoney && { to: '/audit', icon: History, label: t('more.audit') },
     { to: '/not-saved', icon: CloudOff, label: t('more.notSaved') },

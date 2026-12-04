@@ -23,6 +23,7 @@ import NotSaved from './pages/NotSaved.jsx'
 import Conflicts from './pages/Conflicts.jsx'
 import Records from './pages/Records.jsx'
 import More from './pages/More.jsx'
+import Advisor from './pages/Advisor.jsx'
 
 function Loading() {
   const { t } = useI18n()
@@ -58,6 +59,7 @@ function FarmApp() {
           <Route path="/conflicts" element={<Conflicts />} />
           <Route path="/records" element={<Records />} />
           <Route path="/more" element={<More />} />
+          <Route path="/advisor" element={<Advisor />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </Layout>

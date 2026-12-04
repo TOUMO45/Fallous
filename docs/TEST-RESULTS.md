@@ -4,7 +4,7 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| Unit, engine, data, UI, voice, reports, full journey | `npm test` | 45 files, **367 / 367 passed** |
+| Unit, engine, data, UI, voice, reports, full journey | `npm test` | 47 files, **391 / 391 passed** |
 | Firestore security rules (emulator) | `npm run test:rules` | **27 / 27 passed** |
 | Voice parser corpus (typed Darija / French sentences) | part of `npm test` | **88 / 88 understood (100 %)** — see [voice-corpus-results.md](voice-corpus-results.md) |
 
@@ -66,6 +66,13 @@ checks that every translation key used by the code exists in Arabic and French.
 - Voice rebuilt on the behaviour of Kati3i's: Darija numbers, market centimes and millions, saves by itself when sure (with «تراجع»), one card for doubts, a new batch in one sentence, several records in one sentence.
 - Vaccinations of days 7, 14 and 21 named «تلقيح 7 أيام (الأسبوع الأول)», «تلقيح 14 يومًا (الأسبوع الثاني)», «تلقيح 21 يومًا (الأسبوع الثالث)». No single national schedule with vaccine names was found, so the app names the week and leaves the vaccine to the vet.
 - Arabic day counts: «يوم واحد، يومين، 5 أيام، 21 يومًا».
+
+## 4 December 2026
+
+- Voice: «500,000» written by the phone is 500 000 (5 000 DA when read in centimes); Google's added «دينار جزائري» is ignored; two feeds in one sentence give two purchases (tests built from the owner's own sentences).
+- Batches: edit (count and price also correct the chick purchase), archive / restore, delete (cancels what belongs only to the batch, with the reason). Tried in the demo.
+- «تقرير الخبير»: compares a batch with the farmer's best closed batch and prices each loss (12 tests on two built batches). Feed per kg is judged only on closed batches.
+- PDF footers print in Latin letters (the PDF library garbled Arabic there).
 
 ## Not tested
 

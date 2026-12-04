@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FileText, ChevronLeft, ChevronRight } from 'lucide-react'
+import { FileText, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm, live } from '../data/useFarm.jsx'
 import { Button, DateInput, Badge } from '../components/ui/index.jsx'
@@ -21,7 +21,17 @@ export default function Reports() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">{t('dashboard.title')}</h1>
+      <h1 className="text-2xl font-extrabold text-leaf-700">{t('dashboard.title')}</h1>
+      {can.seesMoney && (
+        <Link to="/advisor" className="flex items-center gap-3 rounded-2xl bg-leaf-700 text-white p-4 shadow-card">
+          <GraduationCap className="w-9 h-9 text-corn-400 shrink-0" />
+          <span className="grow">
+            <span className="block text-lg font-extrabold">{t('adv.title')}</span>
+            <span className="block text-sm opacity-90">{t('adv.intro')}</span>
+          </span>
+          <Chevron className="w-5 h-5 shrink-0" />
+        </Link>
+      )}
       <FarmDashboard />
 
       {can.seesMoney && (

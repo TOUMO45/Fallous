@@ -14,6 +14,10 @@ export async function renderPdf(root, { footer } = {}) {
   let page = 1
   const blocks = [...root.querySelectorAll('[data-pdf-block]')]
 
+  // the PDF library draws only Latin letters: Arabic in the footer came out as
+  // garbage. Keep its Latin part (dates, numbers), always starting with «Fallous».
+  const latin = String(footer || '').replace(/[^\x20-\x7E]+/g, ' ').replace(/\s*·\s*(·\s*)+/g, ' · ').replace(/\s+/g, ' ').replace(/^[\s·—-]+|[\s·—-]+$/g, '')
+  footer = `Fallous${latin ? ` · ${latin}` : ''}`
   const stamp = () => {
     if (!footer) return
     pdf.setFontSize(8)
