@@ -1,10 +1,11 @@
-// Every spending of the farm as one list: the chicks of each batch, feed
+// Every spending of the farm as one list: feed
 // bought for the store, and expenses (shared or not). Newest first. With a
 // batch filter, the amount shown is that batch's share.
 const live = (list = []) => list.filter((m) => !m.voided)
 
+// The chicks are not listed: they are the product being raised (like the flock
+// bought in Kati3i), not an expense. Their price is in the cost per bird.
 function row(m) {
-  if (m.type === 'chicks') return { id: m.id, type: m.type, category: 'chicks', amountC: m.totalC, totalC: m.totalC, date: m.date, batchIds: m.batchId ? [m.batchId] : [], label: m.supplier || '', shares: m.batchId ? { [m.batchId]: m.totalC } : {} }
   if (m.type === 'feedPurchase') return { id: m.id, type: m.type, category: 'feed', amountC: m.totalC, totalC: m.totalC, date: m.date, batchIds: [], label: m.supplier || '', feedType: m.feedType, bags: m.bags, shares: {} }
   if (m.type === 'expense') {
     const shares = {}

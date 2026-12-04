@@ -4,6 +4,7 @@ import { Tabs, Confirm, Select } from '../components/ui/index.jsx'
 import { expenseRows, expenseSummary } from '../engine/expenseList.js'
 import { CategoryIcon, lookOf } from '../lib/categoryLook.jsx'
 import { linkedRecords } from '../components/RecordList.jsx'
+import BreakEvenCard from '../components/BreakEvenCard.jsx'
 import { Receipt, HandCoins, UserRound, Plus, AlertTriangle } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm, live } from '../data/useFarm.jsx'
@@ -100,7 +101,7 @@ function DebtList({ title, rows, name, money, date, action }) {
 // then every spending as its own card (icon, category, batch, date, amount).
 function ExpensesTab() {
   const { t, lang, date, num } = useI18n()
-  const { data, store, can } = useFarm()
+  const { data, store, can, engine } = useFarm()
   const { open, available } = useActions()
   const [batchId, setBatchId] = useState('')
   const [category, setCategory] = useState('')
@@ -119,6 +120,8 @@ function ExpensesTab() {
       {available('addExpense') && (
         <Button block icon={Plus} onClick={() => open('addExpense', batchId ? { batchId } : {})}>{t('exp.add')}</Button>
       )}
+      {batches.filter((b) => b.status !== 'closed' && !b.archived && (!batchId || b.id === batchId) && (engine.batches[b.id]?.live ?? 0) > 0)
+        .map((b) => <BreakEvenCard key={b.id} batch={b} result={engine.batches[b.id]} />)}
       <div className="grid grid-cols-2 gap-2">
         <div className="tile p-3 col-span-2">
           <p className="text-xs font-bold text-ink-soft">{t('exp.total')}</p>

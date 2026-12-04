@@ -13,16 +13,15 @@ const money = [
 ]
 
 describe('expenseRows: every spending, newest first, each with its category', () => {
-  it('chicks, feed purchases and expenses; not sales, payments or voided ones', () => {
+  it('feed purchases and expenses; not the chicks (they are the product, not an expense), sales, payments or voided ones', () => {
     const rows = expenseRows(money)
-    expect(rows.map((r) => r.id)).toEqual(['x1', 'x2', 'f1', 'c1'])
-    expect(rows.find((r) => r.id === 'c1')).toMatchObject({ category: 'chicks', batchIds: ['b1'] })
+    expect(rows.map((r) => r.id)).toEqual(['x1', 'x2', 'f1'])
     expect(rows.find((r) => r.id === 'f1')).toMatchObject({ category: 'feed', batchIds: [] })
     expect(rows.find((r) => r.id === 'x2').batchIds).toEqual(['b1', 'b2'])
   })
   it('filtered by batch: shows that batch’s share as the amount', () => {
     const rows = expenseRows(money, { batchId: 'b1' })
-    expect(rows.map((r) => r.id)).toEqual(['x1', 'x2', 'c1'])
+    expect(rows.map((r) => r.id)).toEqual(['x1', 'x2'])
     expect(rows.find((r) => r.id === 'x2').amountC).toBe(toC(4500))
   })
   it('filtered by category', () => {
@@ -33,9 +32,9 @@ describe('expenseRows: every spending, newest first, each with its category', ()
 describe('expenseSummary', () => {
   it('total, count and categories from the biggest', () => {
     const s = expenseSummary(expenseRows(money))
-    expect(s.totalC).toBe(toC(100000 + 14000 + 3000 + 9000))
-    expect(s.count).toBe(4)
-    expect(s.byCategory.map((c) => c.category)).toEqual(['chicks', 'feed', 'electricity', 'medicine'])
-    expect(s.byCategory[0].pct).toBeCloseTo((100000 / 126000) * 100, 5)
+    expect(s.totalC).toBe(toC(14000 + 3000 + 9000))
+    expect(s.count).toBe(3)
+    expect(s.byCategory.map((c) => c.category)).toEqual(['feed', 'electricity', 'medicine'])
+    expect(s.byCategory[0].pct).toBeCloseTo((14000 / 26000) * 100, 5)
   })
 })

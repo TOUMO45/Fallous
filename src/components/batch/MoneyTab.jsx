@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n/I18nProvider.jsx'
 import { CategoryIcon, lookOf } from '../../lib/categoryLook.jsx'
+import BreakEvenCard from '../BreakEvenCard.jsx'
 import { useFarm, live } from '../../data/useFarm.jsx'
 import { Stat, Notice, Button } from '../ui/index.jsx'
 import RecordList from '../RecordList.jsx'
@@ -26,6 +27,7 @@ export default function MoneyTab({ batch, result: r, extra }) {
 
   return (
     <div className="space-y-3">
+      {batch.status !== 'closed' && <BreakEvenCard batch={batch} result={r} />}
       <div className="grid grid-cols-2 gap-2">
         <Stat label={t('money.productionCost')} value={money(r.productionCostC)} sub={t('money.productionCostHint')} />
         <Stat label={t('money.perBird')} value={money(r.perBirdC, 2)} tone="ok" sub={`${t('batch.live')}: ${num(r.live)}`} />
