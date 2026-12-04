@@ -2,6 +2,7 @@
 export default {
   ar: {
     nav: { more: 'المزيد' },
+    theme: { title: 'المظهر', light: 'فاتح', dark: 'داكن', system: 'مثل الهاتف' },
     home: {
       hello: 'مرحباً بك،',
       farmer: 'مربي الدجاج',
@@ -35,6 +36,7 @@ export default {
   },
   fr: {
     nav: { more: 'Plus' },
+    theme: { title: 'Apparence', light: 'Clair', dark: 'Sombre', system: 'Comme le téléphone' },
     home: {
       hello: 'Bienvenue,',
       farmer: 'Éleveur',

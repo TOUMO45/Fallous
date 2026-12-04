@@ -5,7 +5,14 @@
 // into several blocks by the report page.
 const A4 = { w: 210, h: 297, margin: 10 }
 
-export async function renderPdf(root, { footer } = {}) {
+export async function renderPdf(root, opts = {}) {
+  // a PDF is printed light, even when the app is in dark mode
+  const wasDark = document.documentElement.classList.contains('dark')
+  document.documentElement.classList.remove('dark')
+  try { return await draw(root, opts) } finally { if (wasDark) document.documentElement.classList.add('dark') }
+}
+
+async function draw(root, { footer } = {}) {
   const [{ default: JsPDF }, { default: html2canvas }] = await Promise.all([import('jspdf'), import('html2canvas')])
   const pdf = new JsPDF({ orientation: 'p', unit: 'mm', format: 'a4' })
   const usableW = A4.w - A4.margin * 2

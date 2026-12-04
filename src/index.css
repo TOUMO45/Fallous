@@ -25,3 +25,43 @@
   .label { @apply block text-sm font-semibold text-ink-soft mb-1; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 }
+
+/* ---------------------------------------------------------------------------
+   Dark mode (class «dark» on <html>, see src/lib/theme.js). The brand stays:
+   dark-green buttons and banners, yellow highlights. Light surfaces become
+   dark, dark-green text becomes light mint, pale notes become deep tints.
+   --------------------------------------------------------------------------- */
+html.dark { color-scheme: dark; }
+.dark body, .dark .bg-cream { background-color: #0F1A16; }
+.dark .bg-cream\/95 { background-color: rgb(15 26 22 / 0.95); }
+.dark .bg-white, .dark .card, .dark .tile, .dark .input { background-color: #18251F; }
+.dark .bg-cream-100 { background-color: #1F2E27; }
+.dark .bg-cream-200 { background-color: #2A3B33; }
+.dark .border-cream-200, .dark .card, .dark .tile { border-color: #2A3B33; }
+.dark .border-ink\/10, .dark .divide-ink\/10 > * + *, .dark .border-ink\/15, .dark .border-ink\/20, .dark .border-sage-200 { border-color: rgb(255 255 255 / 0.1); }
+.dark .bg-ink\/5 { background-color: rgb(255 255 255 / 0.06); }
+.dark .shadow-card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 3px 10px rgb(0 0 0 / 0.3); }
+
+.dark body, .dark .text-ink { color: #E8F0EB; }
+.dark .text-ink-soft { color: #B7C6BE; }
+.dark .text-ink-faint { color: #8FA197; }
+.dark .text-leaf-700, .dark .text-leaf-600 { color: #A6DCC2; }
+.dark .text-leaf-500 { color: #7CC4A2; }
+.dark .text-corn-600, .dark .text-corn-700 { color: #F7C948; }
+.dark .text-alert-700 { color: #FF9C9C; }
+.dark .text-warn-700, .dark .text-beak-700, .dark .text-beak-600 { color: #F5A26A; }
+.dark .text-info-700 { color: #9CC9F2; }
+
+.dark .bg-corn-50 { background-color: #29261A; }
+.dark .bg-corn-100 { background-color: #3A3418; }
+.dark .bg-corn-200 { background-color: #4A421C; }
+.dark .bg-leaf-50 { background-color: #1C3329; }
+.dark .bg-alert-50 { background-color: #3A1C1C; }
+.dark .bg-warn-50, .dark .bg-beak-100 { background-color: #3A2618; }
+.dark .bg-info-50 { background-color: #172A3B; }
+
+/* buttons and banners keep the brand: white text on dark green stays readable */
+.dark .bg-leaf-700, .dark .bg-leaf-600 { background-color: #1F5A45; }
+.dark .bg-leaf-700 .text-leaf-700, .dark .bg-leaf-700.text-leaf-700 { color: #FFFFFF; }
+/* dark text stays on yellow */
+.dark .bg-corn-400.text-ink, .dark .bg-corn-500.text-ink, .dark .bg-corn-400 .text-ink { color: #173D32; }

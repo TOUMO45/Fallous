@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Languages, History, CloudOff, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 import SignOutButton from '../components/SignOutButton.jsx'
+import { getTheme, setTheme, onThemeChange } from '../lib/theme.js'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useFarm } from '../data/useFarm.jsx'
@@ -15,6 +16,8 @@ export default function Settings() {
   const { user, signOut, isDemo } = useAuth()
   const { farm, role, can, outbox } = useFarm()
   const [pending, setPending] = useState(0)
+  const [theme, setThemeState] = useState(getTheme())
+  useEffect(() => onThemeChange((th) => setThemeState(th)), [])
   useEffect(() => outbox?.subscribe((list) => setPending(list.filter((e) => e.status === 'pending').length)), [outbox])
   const Chevron = lang === 'ar' ? ChevronLeft : ChevronRight
   const links = [
@@ -36,6 +39,8 @@ export default function Settings() {
       <section className="card space-y-2">
         <Choice label={<span className="inline-flex items-center gap-1"><Languages className="w-4 h-4" />{t('lang.choose')}</span>}
           value={lang} onChange={setLang} options={[{ value: 'ar', label: t('lang.ar') }, { value: 'fr', label: t('lang.fr') }]} />
+        <Choice label={t('theme.title')} value={theme} onChange={setTheme}
+          options={[{ value: 'light', label: t('theme.light') }, { value: 'dark', label: t('theme.dark') }, { value: 'system', label: t('theme.system') }]} />
       </section>
       <DemoCard />
       <NotifyCard />
