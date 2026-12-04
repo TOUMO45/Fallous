@@ -52,6 +52,15 @@ describe('thousands: centimes when the price would be absurd in dinars', () => {
   })
 })
 
+describe('«دينار جزائري» is added by the phone, not said', () => {
+  it('«500,000 دينار جزائري» for a bag of feed = 5 000 DA', () => {
+    expect(read('500,000 دينار جزائري', 'bag')).toMatchObject({ dinars: 5000, how: 'centimes' })
+  })
+  it('«دينار» said alone still means dinars', () => {
+    expect(read('5000 دينار', 'bag')).toMatchObject({ dinars: 5000, how: 'dinar' })
+  })
+})
+
 describe('small amounts are dinars', () => {
   it('«3500» for medicine = 3 500 DA; «ميه وعشرين» for a chick = 120 DA', () => {
     expect(read('3500', 'expense', { category: 'medicine' })).toMatchObject({ dinars: 3500, how: 'asSaid', sure: true })

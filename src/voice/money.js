@@ -49,7 +49,9 @@ const round2 = (x) => Math.round(x * 100) / 100
 export function readMoney(num, ctx = {}) {
   if (!num || !(num.value > 0)) return null
   const said = words(ctx.sentence)
-  const hasDinar = said.some((w) => DINAR.has(w))
+  // «دينار جزائري» is how Google's recognizer writes any amount it hears: it is
+  // not the farmer saying «dinars», so it decides nothing (plausibility does)
+  const hasDinar = said.some((w, i) => DINAR.has(w) && !['جزائري', 'جزايري', 'algérien', 'algerien'].includes(said[i + 1]))
   const hasCentime = num.unitHint === 'centime' || num.unitHint === 'franc' || said.some((w) => CENTIME.has(w))
   const ok = (x) => plausible(x, ctx)
   const v = num.value

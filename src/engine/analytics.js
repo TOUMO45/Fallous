@@ -53,7 +53,7 @@ export function compareClosed(batches, results) {
 }
 
 export function farmKpis(data, engine) {
-  const open = (data.batches || []).filter((b) => !b.voided && b.status !== 'closed')
+  const open = (data.batches || []).filter((b) => !b.voided && b.status !== 'closed' && !b.archived)
   const sum = (k) => open.reduce((s, b) => s + (k(engine.batches[b.id]) || 0), 0)
   return {
     activeBatches: open.length,

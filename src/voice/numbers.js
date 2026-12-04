@@ -80,8 +80,9 @@ const NUM = /^\d+(?:[.,]\d+)?$/
 
 // One token → { kind: 'n'|'hundred'|'thousand'|'million', value } or null.
 function read(token) {
-  // «250.000»: the recognizer's thousands dot (a decimal is said with a comma)
-  if (/^[1-9]\d{0,2}\.\d{3}$/.test(token)) return { kind: 'n', value: Number(token.replace('.', '')) }
+  // «250.000», «500,000», «1,500,000»: the phone groups thousands with a dot or
+  // a comma (three digits after each mark); «2,5» or «315.79» stay decimals
+  if (/^[1-9]\d{0,2}([.,]\d{3})+$/.test(token)) return { kind: 'n', value: Number(token.replace(/[.,]/g, '')) }
   if (NUM.test(token)) return { kind: 'n', value: Number(token.replace(',', '.')) }
   if (W[token] != null) return { kind: 'n', value: W[token] }
   if (HUNDRED.has(token)) return { kind: 'hundred', value: 100 }

@@ -32,7 +32,7 @@ export function FormError({ error }) {
 
 export function useOpenBatches() {
   const { data } = useFarm()
-  return live(data.batches).filter((b) => b.status !== 'closed')
+  return live(data.batches).filter((b) => b.status !== 'closed' && !b.archived)
     .sort((a, b) => (Number(a.number) || 0) - (Number(b.number) || 0))
 }
 

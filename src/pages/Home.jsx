@@ -59,7 +59,7 @@ export default function Home() {
   const { user } = useAuth()
   const { data, can, engine, asOf } = useFarm()
   const { open, available } = useActions()
-  const batches = live(data.batches).filter((b) => b.status !== 'closed')
+  const batches = live(data.batches).filter((b) => b.status !== 'closed' && !b.archived)
     .sort((a, b) => (b.receivedDate || '').localeCompare(a.receivedDate || ''))
   const [picked, setPicked] = useState(() => { try { return localStorage.getItem(PICK_KEY) } catch { return null } })
   const batch = batches.find((b) => b.id === picked) || batches[0] || null

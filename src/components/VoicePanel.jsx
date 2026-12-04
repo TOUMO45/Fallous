@@ -64,7 +64,7 @@ export default function VoicePanel({ provider, env, batches, currentBatchId, asO
   const [state, setState] = useState('idle') // idle | saving | saved | undone
   const [saved, setSaved] = useState(null) // { writes, lines }
   const saving = useRef(false)
-  const open = batches.filter((b) => b.status !== 'closed' && !b.voided)
+  const open = batches.filter((b) => b.status !== 'closed' && !b.archived && !b.voided)
   const ctx = { batches, currentBatchId, breeds, asOf, openWageDebts, openReceivables, ...readerCtx }
 
   const allowed = (d) => !allowedKinds || allowedKinds.has(d.kind)

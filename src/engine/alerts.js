@@ -11,7 +11,7 @@ const live = (list = []) => list.filter((r) => !r.voided)
 
 export function collectAlerts({ data, engine, asOf, settings, can }) {
   const out = []
-  const batches = live(data.batches).filter((b) => b.status !== 'closed')
+  const batches = live(data.batches).filter((b) => b.status !== 'closed' && !b.archived)
   const byId = Object.fromEntries(batches.map((b) => [b.id, b]))
   const results = engine.batches || {}
 
@@ -53,7 +53,7 @@ export function collectAlerts({ data, engine, asOf, settings, can }) {
 // feed switches, each at the farm's hour (default 8:00 Algiers time).
 export function notificationPlan({ data, engine, asOf, settings, days = 7 }) {
   const out = []
-  const batches = live(data.batches).filter((b) => b.status !== 'closed')
+  const batches = live(data.batches).filter((b) => b.status !== 'closed' && !b.archived)
   const hour = Number(settings.notifyHour ?? 8)
   for (let i = 0; i <= days; i++) {
     const day = addDays(asOf, i)

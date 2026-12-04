@@ -137,7 +137,7 @@ export function parseClause(text, ctx = {}) {
   if (!kind) return { ...draft, missing: ['kind'], sure: false }
 
   // which batch: said, else the one on screen, else the only open one
-  const open = batches.filter((b) => b.status !== 'closed' && !b.voided)
+  const open = batches.filter((b) => b.status !== 'closed' && !b.archived && !b.voided)
   if (batchRef != null) draft.batchId = open.find((b) => Number(b.number) === batchRef)?.id || null
   if (!draft.batchId && currentBatchId) draft.batchId = currentBatchId
   if (!draft.batchId && open.length === 1) draft.batchId = open[0].id
@@ -191,7 +191,7 @@ export function parseClause(text, ctx = {}) {
     }
     case 'feedPurchase': {
       const bags = plain.find((x) => after(x, LEX.bags)) || plain[0]
-      f.bags = bags?.value
+      f.bags = bags?.value ?? (hasAny(tokens, ['شكاره', 'sac']) ? 1 : undefined)
       f.feedType = feedType() || (batchInView && ctx.stageOf ? ctx.stageOf(batchInView, date) : null)
       if (!feedType() && f.feedType) draft.notes.push('voice.note.stageFromPlan')
       const price = money[0]
@@ -359,8 +359,56 @@ export function parseClause(text, ctx = {}) {
   return draft
 }
 
+// «شريت ديماراج ب… و شكارة كرواسانس ب…»: one purchase per feed named. The
+// verb said once is given to each part.
+export function splitByFeed(text) {
+  const tokens = tokenize(text)
+  const feedAt = tokens.map((t, i) => (Object.values(LEX.feedTypes).some((l) => matches(t, l)) ? i : -1)).filter((i) => i >= 0)
+  const isPrice = (t, i) => (t.startsWith('ب') && parseNumberWords(t).length > 0) || (t === 'ب' && parseNumberWords(tokens[i + 1] || '').length > 0)
+  const priceAt = tokens.map((t, i) => (isPrice(t, i) ? i : -1)).filter((i) => i >= 0)
+  const feedish = (t) => matches(t, LEX.bags) || matches(t, LEX.feedWord) || Object.values(LEX.feedTypes).some((l) => matches(t, l))
+  const joinAt = (from, to) => {
+    for (let j = from; j <= to; j++) {
+      const t = tokens[j]
+      if (t === 'و' || (t.length > 1 && t.startsWith('و') && (parseNumberWords(t).length > 0 || feedish(t)))) return j
+    }
+    return -1
+  }
+  // one feed name heard but two prices («شريط ذو sky ب500,000 و شكارة كرواسون ب700,000»):
+  // two purchases; the part whose feed was not heard asks for it
+  if (feedAt.length < 2 && priceAt.length >= 2 && tokens.some(feedish)) {
+    const cut = joinAt(priceAt[0] + 1, priceAt[1])
+    if (cut < 0) return [text]
+    const first = tokens.slice(0, cut)
+    let second = tokens.slice(cut)
+    if (second[0] === 'و') second = second.slice(1)
+    else second = [second[0].slice(1), ...second.slice(1)]
+    const verb = first.find((t) => startsAny([t], V.buy) || startsAny([t], V.give))
+    if (verb && !second.some((t) => startsAny([t], V.buy) || startsAny([t], V.give))) second = [verb, ...second]
+    return [first, second].map((p) => (p.some(feedish) ? p : [...p, 'شكاره']).join(' '))
+  }
+  if (feedAt.length < 2) return [text]
+  const cuts = [0]
+  for (let k = 1; k < feedAt.length; k++) {
+    const from = feedAt[k - 1] + 1
+    let cut = -1
+    cut = joinAt(from, feedAt[k])
+    if (cut < 0) return [text]
+    cuts.push(cut)
+  }
+  cuts.push(tokens.length)
+  const verb = tokens.slice(0, feedAt[0] + 1).find((t) => startsAny([t], V.buy) || startsAny([t], V.give))
+  return cuts.slice(0, -1).map((c, i) => {
+    let part = tokens.slice(c, cuts[i + 1])
+    if (part[0] === 'و') part = part.slice(1)
+    else if (i > 0 && part[0].startsWith('و')) part = [part[0].slice(1), ...part.slice(1)]
+    if (i > 0 && verb && !part.some((t) => startsAny([t], V.buy) || startsAny([t], V.give))) part = [verb, ...part]
+    return part.join(' ')
+  })
+}
+
 export function parseUtterance(text, ctx = {}) {
-  const clauses = splitClauses(text)
+  const clauses = splitClauses(text).flatMap(splitByFeed)
   const whole = tokenize(text)
   const { date } = dateOf(whole, ctx.asOf)
   const FEED_WORD = { demarrage: 'ديماراج', croissance: 'كرواسانس', finition: 'فينيسيون' }
@@ -373,6 +421,18 @@ export function parseUtterance(text, ctx = {}) {
       d = parseClause(`${c} شكاير ${FEED_WORD[before.fields.feedType] || 'علف'}`, ctx)
     }
     drafts.push(d.date === ctx.asOf && date !== ctx.asOf ? { ...d, date } : d)
+  }
+  const feedPrices = drafts.filter((d) => d.kind === 'feedPurchase' && d.fields.bagPrice != null)
+  if (feedPrices.length === 1) {
+    for (const d of drafts) {
+      if (d.kind === 'feedPurchase' && d.fields.bagPrice == null) {
+        d.fields.bagPrice = feedPrices[0].fields.bagPrice
+        d.money = feedPrices[0].money
+        d.missing = d.missing.filter((m) => m !== 'bagPrice')
+        d.notes = [...(d.notes || []), 'voice.note.samePrice']
+        d.sure = d.missing.length === 0 && (d.money ? d.money.sure : true)
+      }
+    }
   }
   const known = drafts.filter((d) => d.kind)
   const list = known

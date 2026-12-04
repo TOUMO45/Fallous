@@ -27,7 +27,7 @@ const OPEN = new Set(['upcoming', 'today', 'overdue', 'partial', 'postponed'])
 export function vaccineAlerts(batches, schedule, ops, results, asOf) {
   const out = []
   for (const b of batches) {
-    if (b.voided || b.status === 'closed') continue
+    if (b.voided || b.archived || b.status === 'closed') continue
     const live = results[b.id]?.live ?? 0
     if (live <= 0) continue
     for (const item of schedule.filter((s) => s.batchId === b.id && !s.voided)) {

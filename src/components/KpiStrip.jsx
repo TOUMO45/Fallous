@@ -9,7 +9,7 @@ export default function KpiStrip() {
   const { t, lang, num } = useI18n()
   const { data, engine, can, asOf } = useFarm()
   const k = farmKpis(data, engine)
-  const open = notVoided(data.batches).filter((b) => b.status !== 'closed')
+  const open = notVoided(data.batches).filter((b) => b.status !== 'closed' && !b.archived)
   const vac = vaccineAlerts(open, notVoided(data.schedule), data.ops, engine.batches, asOf)
   const withdrawal = open.filter((b) => engine.batches[b.id]?.readiness?.withdrawal?.activeUntil).length
   const items = [

@@ -17,7 +17,7 @@ export function feedStageOn(batch, iso) {
 export function feedSwitchReminders(batches, asOf) {
   const out = []
   for (const b of batches) {
-    if (b.voided || b.status === 'closed') continue
+    if (b.voided || b.archived || b.status === 'closed') continue
     for (const [stage, key] of [...STAGES].reverse()) {
       const n = b.feedPlan?.[key]
       if (!set(n)) continue

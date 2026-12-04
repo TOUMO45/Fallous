@@ -75,6 +75,32 @@ describe('several records in one sentence', () => {
   })
 })
 
+describe('what the owner said on her phone (3 Dec 2026)', () => {
+  it('«خلصت 500,000 للطبيب» = 5 000 DA for the vet', () => {
+    const r = p('مات لي 15 فلوس وخلصت 500,000 للطبيب.')
+    expect(r.drafts.map((d) => d.kind)).toEqual(['mortality', 'expense'])
+    expect(r.drafts[1].fields).toMatchObject({ category: 'vet', total: 5000 })
+  })
+  it('two feeds in one sentence are two purchases; «شريط» is «شريت»; «شكارة» alone is one bag', () => {
+    const r = p('شريط ديماراج ب500,000 دينار جزائري و شكارة كرواسون، ب700,000 دينار جزائري.')
+    expect(r.drafts.map((d) => [d.kind, d.fields.feedType, d.fields.bagPrice])).toEqual([
+      ['feedPurchase', 'demarrage', 5000], ['feedPurchase', 'croissance', 7000],
+    ])
+    expect(r.drafts[1].fields.bags).toBe(1)
+  })
+  it('her exact sentence, where the phone wrote «ذو sky» for the first feed: two purchases, the first asks its feed', () => {
+    const r = p('شريط ذو sky. ب500,000 دينار جزائري و شكارة كرواسون، ب700,000 دينار جزائري.', { stageOf: () => null })
+    expect(r.drafts.map((d) => [d.kind, d.fields.feedType ?? null, d.fields.bagPrice])).toEqual([
+      ['feedPurchase', null, 5000], ['feedPurchase', 'croissance', 7000],
+    ])
+    expect(r.drafts[0].missing).toContain('feedType')
+  })
+  it('«3 شكاير ديماراج و2 كرواسانس الشكارة ب 4200» splits by feed', () => {
+    const r = p('شريت 3 شكاير ديماراج و 2 شكاير كرواسانس الشكارة ب 4200')
+    expect(r.drafts.map((d) => [d.fields.feedType, d.fields.bags])).toEqual([['demarrage', 3], ['croissance', 2]])
+  })
+})
+
 describe('the worker and the customer', () => {
   it('«خلصت الخدام 2 ملاين» pays a wage already owed to him', () => {
     const r = p('خلصت سليم الخدام 2 ملاين', { openWageDebts: [{ id: 'w1', party: 'سليم' }] })

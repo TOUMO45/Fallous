@@ -86,6 +86,15 @@ describe('market millions (the number is kept in millions; the amount reader tur
   })
 })
 
+describe('what the phone writes', () => {
+  it('«500,000» and «1,500,000» with commas are thousands; «2,5» stays a decimal', () => {
+    expect(values('500,000')).toEqual([500000])
+    expect(values('ب700,000')).toEqual([700000])
+    expect(values('1,500,000')).toEqual([1500000])
+    expect(values('2,5 كيلو')).toEqual([2.5])
+  })
+})
+
 describe('digits next to words', () => {
   it('a digit then a number word are two numbers', () => {
     expect(values('الكوطة 1 تسعمية وخمسين')).toEqual([1, 950])
