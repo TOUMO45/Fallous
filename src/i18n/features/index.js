@@ -19,8 +19,9 @@ import expenses from './expenses.js'
 import voiceFlow from './voiceFlow.js'
 import batchActions from './batchActions.js'
 import advisor from './advisor.js'
+import recovery from './recovery.js'
 
-export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard, report, settings, access, home, expenses, voiceFlow, batchActions, advisor]
+export default [batch, farm, money, finance, daily, sales, closing, growth, health, alerts, voice, dashboard, report, settings, access, home, expenses, voiceFlow, batchActions, advisor, recovery]
 
 // Deep merge: two feature files may add keys to the same section.
 export function mergeDeep(...objs) {

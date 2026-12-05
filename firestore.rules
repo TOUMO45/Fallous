@@ -33,6 +33,20 @@ service cloud.firestore {
       allow read, write: if signedIn() && me() == uid;
     }
 
+    // Phone account with a recovery email: the email locked with the number and
+    // the PIN (src/auth/recovery.js). Read by its exact key before sign-in (it
+    // is unreadable without the PIN); never listed; each person writes only theirs.
+    match /phoneLogins/{key} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.uid == me()
+        && request.resource.data.keys().hasOnly(['uid', 'v', 'salt', 'iv', 'ct'])
+        && !exists(/databases/$(database)/documents/phoneLogins/$(key));
+      allow update: if signedIn() && resource.data.uid == me() && request.resource.data.uid == me()
+        && request.resource.data.keys().hasOnly(['uid', 'v', 'salt', 'iv', 'ct']);
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
     match /invites/{code} {
       allow get: if signedIn();
       allow create: if signedIn() && isOwner(request.resource.data.farmId)

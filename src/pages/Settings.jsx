@@ -9,6 +9,7 @@ import { useFarm } from '../data/useFarm.jsx'
 import { formatPhone } from '../auth/phone.js'
 import { Choice } from '../components/ui/index.jsx'
 import NotifyCard from '../components/NotifyCard.jsx'
+import RecoveryEmailCard from '../components/settings/RecoveryEmailCard.jsx'
 import { FarmCard, LimitsCard, TemplatesCard, BreedsCard, MembersCard, BackupCard, DemoCard } from '../components/settings/SettingsCards.jsx'
 
 export default function Settings() {
@@ -43,6 +44,7 @@ export default function Settings() {
           options={[{ value: 'light', label: t('theme.light') }, { value: 'dark', label: t('theme.dark') }, { value: 'system', label: t('theme.system') }]} />
       </section>
       <DemoCard />
+      <RecoveryEmailCard />
       <NotifyCard />
       {can.owner && <FarmCard />}
       {can.owner && <MembersCard />}

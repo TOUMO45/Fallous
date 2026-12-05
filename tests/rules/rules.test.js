@@ -143,6 +143,24 @@ describe('nothing is deleted, audit is never rewritten', () => {
   })
 })
 
+describe('the locked phone → email note (recovery email)', () => {
+  const note = (uid) => ({ uid, v: 1, salt: 's', iv: 'i', ct: 'c' })
+  it('read by its exact key even before sign-in (it is locked), never listed', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'phoneLogins', 'k1'), note('owner')))
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'phoneLogins', 'k1')))
+    await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'phoneLogins')))
+    await assertFails(getDocs(collection(as('worker'), 'phoneLogins')))
+  })
+  it('each person writes only their own note; nobody takes over someone else’s', async () => {
+    await assertSucceeds(setDoc(doc(as('owner'), 'phoneLogins', 'k2'), note('owner')))
+    await assertFails(setDoc(doc(as('worker'), 'phoneLogins', 'k2'), note('worker')))
+    await assertFails(setDoc(doc(as('worker'), 'phoneLogins', 'k3'), note('owner')))
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'phoneLogins', 'k4'), note('x')))
+    await assertFails(setDoc(doc(as('owner'), 'phoneLogins', 'k5'), { ...note('owner'), extra: 'x' }))
+    await assertSucceeds(deleteDoc(doc(as('owner'), 'phoneLogins', 'k2')))
+  })
+})
+
 describe('creating a farm and joining one', () => {
   const join = (uid, code, role = 'worker') => {
     const db = as(uid)

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Phone, Mail, UserPlus, LogIn, MessageCircle, Loader2, UserRound } from 'lucide-react'
+import { Phone, Mail, UserPlus, LogIn, Loader2, UserRound } from 'lucide-react'
+import ForgotPanel from '../components/ForgotPanel.jsx'
 import { useAuth, authErrorKey } from '../auth/AuthContext.jsx'
 import { rememberedAccounts, forget } from '../auth/accounts.js'
 import { formatPhone } from '../auth/phone.js'
@@ -18,7 +19,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [info, setInfo] = useState(null)
-  const [forgotPin, setForgotPin] = useState(false)
+  const [forgot, setForgot] = useState(false)
 
   const isPhone = method === 'phone'
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
@@ -30,14 +31,8 @@ export default function Login() {
       if (mode === 'signup') await signUp({ method, ...form })
       else await signIn({ method, ...form })
     } catch (err) {
-      setError(err.key || authErrorKey(err.code, { phone: isPhone }))
+      setError(err.key || (err.recovery ? 'auth.err.wrongPinRecovery' : authErrorKey(err.code, { phone: isPhone })))
     } finally { setBusy(false) }
-  }
-
-  async function reset() {
-    setError(null); setInfo(null)
-    if (!form.email.trim()) return setError('auth.err.needEmailForReset')
-    try { await resetEmailPassword(form.email); setInfo('auth.resetSent') } catch (err) { setError(authErrorKey(err.code)) }
   }
 
   function pick(acc) {
@@ -78,6 +73,11 @@ export default function Login() {
           </div>
         )}
 
+        {forgot ? (
+          <div className="card">
+            <ForgotPanel initial={isPhone ? form.phone : form.email} sendReset={resetEmailPassword} whatsapp={WHATSAPP} onBack={() => setForgot(false)} />
+          </div>
+        ) : (
         <form onSubmit={submit} noValidate className="card space-y-4">
           <h2 className="text-xl font-bold">{mode === 'login' ? t('auth.loginTitle') : t('auth.signupTitle')}</h2>
           <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('auth.method')}>
@@ -118,22 +118,13 @@ export default function Login() {
             {mode === 'login' ? t('auth.login') : t('auth.createAccount')}
           </Button>
 
-          {mode === 'login' && (isPhone ? (
-            <button type="button" className="text-sm text-leaf-700 font-semibold min-h-tap" onClick={() => setForgotPin(!forgotPin)}>{t('auth.forgotPin')}</button>
-          ) : (
-            <button type="button" className="text-sm text-leaf-700 font-semibold min-h-tap" onClick={reset}>{t('auth.forgotPassword')}</button>
-          ))}
-          {forgotPin && isPhone && (
-            <Notice tone="info" title={t('auth.forgotPin')}>
-              <p>{t('auth.forgotPinText')}</p>
-              {WHATSAPP && (
-                <a className="inline-flex items-center gap-1 font-bold mt-1" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer">
-                  <MessageCircle className="w-4 h-4" />{t('auth.contactWhatsapp')}
-                </a>
-              )}
-            </Notice>
+          {mode === 'login' && (
+            <button type="button" className="text-sm text-leaf-700 font-semibold min-h-tap" onClick={() => { setForgot(true); setError(null); setInfo(null) }}>
+              {isPhone ? t('auth.forgotPin') : t('auth.forgotPassword')}
+            </button>
           )}
         </form>
+        )}
 
         <p className="text-center text-sm">
           {mode === 'login' ? t('auth.noAccount') : t('auth.haveAccount')}{' '}
