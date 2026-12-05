@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { batchRemovalPlan, batchEditPlan } from '../../src/engine/batchRemoval.js'
+import { batchRemovalPlan, batchEditPlan, batchReshares } from '../../src/engine/batchRemoval.js'
 import { toC } from '../../src/engine/money.js'
 
 const data = {
@@ -38,6 +38,32 @@ describe('deleting a batch cancels what belongs only to it', () => {
   })
   it('the batch itself is cancelled last (if anything fails, it is still there to retry)', () => {
     expect(batchRemovalPlan('b1', data).at(-1)).toEqual(['batches', 'b1'])
+  })
+})
+
+describe('deleting a batch that shares bills', () => {
+  const shared = {
+    money: [
+      { id: 'el', type: 'expense', totalC: toC(30000), allocations: [{ batchId: 'b1', amountC: toC(18000) }, { batchId: 'b2', amountC: toC(12000) }] },
+      { id: 'w3', type: 'expense', totalC: toC(9000), allocations: [{ batchId: 'b1', amountC: toC(3000) }, { batchId: 'b2', amountC: toC(3000) }, { batchId: 'b3', amountC: toC(3000) }] },
+      { id: 'own', type: 'expense', totalC: toC(100), allocations: [{ batchId: 'b1', amountC: toC(100) }] },
+      { id: 'ag', type: 'wageAgreement', batchShares: [{ batchId: 'b1', pct: 50 }, { batchId: 'b2', pct: 25 }, { batchId: 'b3', pct: 25 }] },
+      { id: 'gone', type: 'expense', voided: { reason: 'x' }, totalC: toC(10), allocations: [{ batchId: 'b1', amountC: toC(5) }, { batchId: 'b2', amountC: toC(5) }] },
+    ],
+  }
+  const edits = batchReshares('b1', shared)
+  const of = (id) => edits.find((e) => e.id === id)
+  it('its share of a shared bill moves to the batches left, in their proportions (nothing charged to nobody)', () => {
+    expect(of('el').patch.allocations).toEqual([{ batchId: 'b2', amountC: toC(30000) }])
+    expect(of('w3').patch.allocations).toEqual([{ batchId: 'b2', amountC: toC(4500) }, { batchId: 'b3', amountC: toC(4500) }])
+    expect(of('el').prev.allocations).toEqual(shared.money[0].allocations)
+  })
+  it('a worker shared with it is shared between the batches left', () => {
+    expect(of('ag').patch.batchShares).toEqual([{ batchId: 'b2', pct: 50 }, { batchId: 'b3', pct: 50 }])
+  })
+  it('its own bills (voided with it) and cancelled ones are not touched', () => {
+    expect(of('own')).toBeUndefined()
+    expect(of('gone')).toBeUndefined()
   })
 })
 

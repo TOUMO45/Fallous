@@ -24,6 +24,10 @@ describe('Darija and Arabic numbers', () => {
     expect(values('الفين')).toEqual([2000])
     expect(values('ثلاثة آلاف وخمسمية')).toEqual([3500])
     expect(values('بثلاثة آلاف وخمسمية')).toEqual([3500])
+    // «تلاثة» (t + th, as the recognizer often writes it) is still three
+    expect(values('تلاثة آلاف وخمسمية')).toEqual([3500])
+    expect(values('تلاثين')).toEqual([30])
+    expect(values('تلاثمية')).toEqual([300])
     expect(values('ألف وخمسمية')).toEqual([1500])
     expect(values('عشرين ألف')).toEqual([20000])
     expect(values('ميتين وخمسين ألف')).toEqual([250000])

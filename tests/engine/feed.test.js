@@ -64,6 +64,29 @@ describe('issuing feed to a batch', () => {
     expect(r.byType.finition.avgCPerKg).toBe(toC(70))
   })
 
+  it('more than in stock, the purchase entered later at a dearer price: the extra is re-priced by that purchase', () => {
+    // 100 kg in store at 68 DA; 300 kg given → 200 kg short; then 1 000 kg bought at 76 DA
+    const r = run([buy('p1', '2026-12-01', 'croissance', 2, 3400), buy('p2', '2026-12-05', 'croissance', 20, 3800)],
+      [op('i1', 'feedIssue', '2026-12-02', { batchId: 'b1', feedType: 'croissance', kg: 300 })])
+    expect(r.opCost.get('i1').costC).toBeCloseTo(toC(100 * 68 + 200 * 76), 6)
+    expect(r.perBatch.b1.croissance.costC).toBeCloseTo(toC(22000), 6)
+    expect(r.byType.croissance.stockKg).toBe(800)
+    expect(r.byType.croissance.avgCPerKg).toBeCloseTo(toC(76), 6)
+    expect(r.byType.croissance.stockValueC).toBeCloseTo(toC(800 * 76), 6)
+  })
+
+  it('feed given, part returned, and only then the purchase: the batch pays for what it kept', () => {
+    const other = buy('p0', '2026-11-20', 'demarrage', 1, 3000)
+    const r = run([other, buy('p1', '2026-12-04', 'finition', 20, 3500)], [
+      op('i1', 'feedIssue', '2026-12-01', { batchId: 'b1', feedType: 'finition', kg: 200 }),
+      op('r1', 'feedReturn', '2026-12-02', { batchId: 'b1', feedType: 'finition', kg: 50 }),
+    ])
+    expect(r.perBatch.b1.finition.costC).toBeCloseTo(toC(150 * 70), 6)
+    expect(r.perBatch.b1.finition.costUnknown).toBe(false)
+    expect(r.byType.finition.stockKg).toBe(850)
+    expect(r.byType.finition.avgCPerKg).toBeCloseTo(toC(70), 6)
+  })
+
   it('no purchase ever: the cost cannot be computed', () => {
     const r = run([], [op('i1', 'feedIssue', '2026-12-02', { batchId: 'b1', feedType: 'finition', kg: 50 })])
     expect(r.opCost.get('i1')).toEqual({ costC: null, estimated: true })
@@ -125,5 +148,19 @@ describe('low stock alert', () => {
     expect(r.byType.demarrage.low).toBe(true)
     const r2 = run([buy('p1', '2026-12-01', 'demarrage', 4, 3500)], [], { feedLowBags: { demarrage: null } })
     expect(r2.byType.demarrage.low).toBe(false)
+  })
+})
+
+describe('a return larger than the feed still waiting for a price', () => {
+  it('nets what it can; the extra is an ordinary return (no crash, nothing charged)', () => {
+    const other = buy('p0', '2026-11-20', 'demarrage', 1, 3000)
+    const r = run([other, buy('p2', '2026-12-04', 'finition', 20, 3500)], [
+      op('i1', 'feedIssue', '2026-11-26', { batchId: 'b1', feedType: 'finition', kg: 100 }),
+      op('r1', 'feedReturn', '2026-12-02', { batchId: 'b1', feedType: 'finition', kg: 120 }),
+    ])
+    expect(r.perBatch.b1.finition.returnedKg).toBe(120)
+    expect(r.perBatch.b1.finition.costC).toBe(0)
+    expect(r.opCost.get('i1').costC).toBe(0) // all given back: a known zero, not «unknown»
+    expect(r.byType.finition.stockKg).toBe(1020)
   })
 })

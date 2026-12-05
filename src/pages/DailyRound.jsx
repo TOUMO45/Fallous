@@ -4,7 +4,7 @@ import { Wheat, Scale, ClipboardCheck } from 'lucide-react'
 import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm } from '../data/useFarm.jsx'
 import { useActions } from '../components/ActionHost.jsx'
-import { AmountInput, Button, Empty, Notice, Select, Sheet } from '../components/ui/index.jsx'
+import { AmountInput, Button, Choice, Empty, Notice, Select, Sheet } from '../components/ui/index.jsx'
 import { useOpenBatches } from '../components/forms/common.jsx'
 import { buildRound } from '../data/records.js'
 import { dayN } from '../engine/dates.js'
@@ -15,7 +15,7 @@ import { FEED_TYPES } from '../engine/feed.js'
 // batch on one page, saved together after a short review.
 export default function DailyRound() {
   const { t, num } = useI18n()
-  const { engine, store, asOf, can, settings } = useFarm()
+  const { engine, store, asOf, can, settings, data } = useFarm()
   const { open, available } = useActions()
   const navigate = useNavigate()
   const batches = useOpenBatches().filter((b) => (engine.batches[b.id]?.live ?? 0) > 0)
@@ -25,7 +25,10 @@ export default function DailyRound() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
-  const row = (b) => rows[b.id] || { feedType: feedStageOn(b, asOf) || 'demarrage', unit: 'bags' }
+  // the feed of the batch's programme; else the feed last given to it
+  const lastFeed = (b) => (data.ops || []).filter((o) => o.type === 'feedIssue' && o.batchId === b.id && !o.voided)
+    .sort((x, y) => (y.date || '').localeCompare(x.date || '') || (y.seq || 0) - (x.seq || 0))[0]?.feedType
+  const row = (b) => rows[b.id] || { feedType: feedStageOn(b, asOf) || lastFeed(b) || 'demarrage', unit: 'bags' }
   const setRow = (id, patch) => setRows((r) => ({ ...r, [id]: { ...row(batches.find((b) => b.id === id)), ...r[id], ...patch } }))
   const bagKg = settings.bagKgDefault || 50
 
@@ -69,10 +72,10 @@ export default function DailyRound() {
                 <AmountInput label={t('mortality.unknown')} value={r.unknown} onChange={(v) => setRow(b.id, { unknown: v })} />
               </div>
             </div>
-            <div>
-              <p className="label inline-flex items-center gap-1"><Wheat className="w-4 h-4" />{t('round.feed')}</p>
-              <div className="grid grid-cols-3 gap-2 items-end">
-                <Select aria-label={t('feed.type')} value={r.feedType} onChange={(v) => setRow(b.id, { feedType: v })} options={FEED_TYPES.map((x) => ({ value: x, label: t(`feed.${x}`) }))} />
+            <div className="space-y-2">
+              <p className="label inline-flex items-center gap-1 mb-0"><Wheat className="w-4 h-4" />{t('round.feed')}</p>
+              <Choice value={r.feedType} onChange={(v) => setRow(b.id, { feedType: v })} options={FEED_TYPES.map((x) => ({ value: x, label: t(`feed.${x}`) }))} />
+              <div className="grid grid-cols-2 gap-2 items-end">
                 <AmountInput aria-label={t('round.feed')} value={r.feedValue} onChange={(v) => setRow(b.id, { feedValue: v })} unit={r.unit === 'kg' ? t('common.kg') : t('common.bags')} />
                 <Select aria-label={t('feed.byBags')} value={r.unit} onChange={(v) => setRow(b.id, { unit: v })} options={[{ value: 'bags', label: t('feed.byBags') }, { value: 'kg', label: t('feed.byKg') }]} />
               </div>

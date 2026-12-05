@@ -19,9 +19,10 @@ export default {
       mortalityPct: 'نسبة النفوق',
       costPerChick: 'تكلفة الفلوس',
       expenses: 'المصاريف',
+      batchCost: 'تكلفة الكوطة حتى الآن',
       deadToday: 'نفوق اليوم',
     },
-    tile: { feed: 'علف', expense: 'مصروف', weight: 'وزن', mortality: 'نفوق', vaccination: 'تلقيح', sale: 'بيع', round: 'جولة اليوم', newBatch: 'كوطة جديدة', report: 'تقرير' },
+    tile: { feed: 'علف', expense: 'مصروف', weight: 'وزن', mortality: 'نفوق', vaccination: 'تلقيح', sale: 'بيع', round: 'جولة اليوم', newBatch: 'كوطة جديدة', report: 'تقرير', voice: 'بالصوت' },
     more: {
       title: 'المزيد',
       round: 'جولة اليوم',
@@ -53,9 +54,10 @@ export default {
       mortalityPct: 'Mortalité',
       costPerChick: 'Coût par sujet',
       expenses: 'Dépenses',
+      batchCost: "Coût du lot à ce jour",
       deadToday: 'Morts du jour',
     },
-    tile: { feed: 'Aliment', expense: 'Dépense', weight: 'Pesée', mortality: 'Mortalité', vaccination: 'Vaccin', sale: 'Vente', round: 'Tournée du jour', newBatch: 'Nouvelle bande', report: 'Rapport' },
+    tile: { feed: 'Aliment', expense: 'Dépense', weight: 'Pesée', mortality: 'Mortalité', vaccination: 'Vaccin', sale: 'Vente', round: 'Tournée du jour', newBatch: 'Nouvelle bande', report: 'Rapport', voice: 'Voix' },
     more: {
       title: 'Plus',
       round: 'Tournée du jour',

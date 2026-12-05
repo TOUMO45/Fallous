@@ -22,6 +22,15 @@ describe('buildRound (spec §17.2)', () => {
     expect(() => buildRound([{ batchId: 'b1', live: 2, day: 2, night: 1 }], '2026-12-05')).toThrow('count.err.overLive')
   })
 
+  it('«no deaths today» (a 0 typed) is a recorded day: one zero record, so the day is not «missing»', () => {
+    const w = buildRound([{ batchId: 'b1', live: 950, day: 0, night: null, unknown: null, feedType: 'croissance', feedKg: null }], '2026-12-05')
+    expect(w.map((x) => [x.data.type, x.data.count])).toEqual([['mortality', 0]])
+  })
+  it('zero deaths but feed given: the feed record is enough, no zero record', () => {
+    const w = buildRound([{ batchId: 'b1', live: 950, day: 0, night: 0, unknown: null, feedType: 'croissance', feedKg: 50 }], '2026-12-05')
+    expect(w.map((x) => x.data.type)).toEqual(['feedIssue'])
+  })
+
   it('nothing typed → nothing to save', () => {
     expect(() => buildRound([{ batchId: 'b1', live: 10 }], '2026-12-05')).toThrow('round.nothing')
   })

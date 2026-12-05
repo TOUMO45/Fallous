@@ -17,11 +17,11 @@ export function perBirdChange(result) {
   return { fromC: points[0].perBirdC, toC: points[points.length - 1].perBirdC }
 }
 
-// What a bird would cost if none had died: the same cost over the birds
-// alive plus the dead ones.
+// What a bird would cost if none had died: the engine replays the same costs
+// and sales with no deaths (a sale then takes a smaller share of the cost).
 export function mortalityImpact(result) {
   if (!result || result.poolC == null || !(result.live > 0) || !(result.dead?.total > 0)) return null
-  const perBirdWithoutDeathsC = result.poolC / (result.live + result.dead.total)
+  const perBirdWithoutDeathsC = result.perBirdNoDeathsC ?? result.poolC / (result.live + result.dead.total)
   return { perBirdWithoutDeathsC, perBirdC: result.perBirdC, deltaC: result.perBirdC - perBirdWithoutDeathsC }
 }
 

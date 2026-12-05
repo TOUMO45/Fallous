@@ -76,3 +76,22 @@ describe('Excel', () => {
     expect(wb.SheetNames).toEqual(['report.sheet.summary', 'report.sheet.expenses', 'report.sheet.feed', 'report.sheet.mortality', 'report.sheet.weights', 'report.sheet.vaccinations', 'report.sheet.treatments', 'report.sheet.sales', 'report.sheet.debts', 'report.sheet.audit'])
   })
 })
+
+describe('bills shared between batches, in one batch’s report', () => {
+  const g = fixture({ shared: true })
+  const rep = buildBatchReport({ ...g, batchId: 'b1', issuedAt: '2026-12-12T10:00' })
+  it('a worker shared 60/40: only this batch’s 60 % of what is owed and paid', () => {
+    expect(rep.labor.rows.find((x) => x.worker === 'كريم')).toMatchObject({ dueC: toC(12000), paidC: toC(4800), remainingC: toC(7200) })
+  })
+  it('the electricity debt counts only this batch’s 60 %', () => {
+    expect(rep.debts.payables.find((x) => x.id === 'el')).toMatchObject({ totalC: toC(18000), dueC: toC(12000) })
+  })
+})
+
+describe('the expense lines of a batch report add up to its total', () => {
+  it('the feed given (by type, at average cost) is listed, so the lines match the production cost', () => {
+    const lines = report.expenses.rows
+    expect(lines.filter((x) => x.category === 'feed').map((x) => x.feedType)).toEqual(['demarrage', 'croissance'])
+    expect(lines.reduce((s, x) => s + x.amountC, 0)).toBe(report.expenses.totalC)
+  })
+})

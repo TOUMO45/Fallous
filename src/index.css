@@ -23,6 +23,8 @@
            focus:outline-none focus:ring-2 focus:ring-corn-400 focus:border-corn-500;
   }
   .label { @apply block text-sm font-semibold text-ink-soft mb-1; }
+  /* every page title in one style (the brand's big green title) */
+  main h1 { @apply text-2xl font-extrabold text-leaf-700; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 }
 

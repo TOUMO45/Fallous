@@ -40,9 +40,9 @@ export default function Advisor() {
   }
 
   const rows = [
-    ['mortality', (f) => (f.mortalityPct == null ? '—' : `${num(f.mortalityPct, 1)} %`)],
+    ['mortality', (f) => (f.mortalityPct == null ? '—' : `${num(f.mortalityPct, 1)} %`)],
     ['fcr', (f) => (f.fcr == null ? '—' : num(f.fcr, 2))],
-    ['price', (f) => (f.pricePerKgC == null ? '—' : money(f.pricePerKgC))],
+    ['price', (f) => (f.pricePerKgC == null ? '—' : `${money(f.pricePerKgC)}${f.priceKind === 'slaughterKg' ? ` (${t('sale.slaughterKg')})` : ''}`)],
     ['chick', (f) => (f.chickPriceC == null ? '—' : money(f.chickPriceC))],
     ['feedBag', (f) => (f.feedPricePerKgC == null ? '—' : money(f.feedPricePerKgC * 50))],
     ['medicine', (f) => (f.medicinePerBirdC == null ? '—' : money(f.medicinePerBirdC))],

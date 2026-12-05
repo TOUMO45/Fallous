@@ -6,6 +6,7 @@ import { Stat, Notice, Button } from '../ui/index.jsx'
 import RecordList from '../RecordList.jsx'
 import { useActions } from '../ActionHost.jsx'
 import { formatDZD } from '../../engine/money.js'
+import { debtsOfBatch } from '../../engine/debts.js'
 
 // Requirements §15: each money figure separate and labelled; the cash balance
 // never shown as profit; the result not called final while the batch is open.
@@ -19,8 +20,8 @@ export default function MoneyTab({ batch, result: r, extra }) {
 
   const mine = live(data.money).filter((m) => m.batchId === batch.id || m.id === batch.id || (m.allocations || []).some((a) => a.batchId === batch.id))
   const debtsHere = engine.debts ? {
-    owedToUs: engine.debts.receivables.filter((x) => x.batchId === batch.id).reduce((s, x) => s + Math.max(0, x.dueC), 0),
-    weOwe: engine.debts.payables.filter((x) => x.batchId === batch.id).reduce((s, x) => s + Math.max(0, x.dueC), 0),
+    owedToUs: debtsOfBatch(engine.debts.receivables, batch.id).reduce((s, x) => s + Math.max(0, x.dueC), 0),
+    weOwe: debtsOfBatch(engine.debts.payables, batch.id).reduce((s, x) => s + Math.max(0, x.dueC), 0),
   } : null
   const categories = Object.entries(r.costByCategory || {}).sort((a, b) => b[1] - a[1])
   const totalCost = categories.reduce((s, [, v]) => s + Math.max(0, v), 0)
@@ -43,7 +44,7 @@ export default function MoneyTab({ batch, result: r, extra }) {
         <Stat label={batch.status === 'closed' ? t('money.netProfit') : t('money.realizedProfit')} value={money(r.realizedProfitC)}
           tone={r.realizedProfitC < 0 ? 'alert' : 'ok'} sub={batch.status === 'closed' ? undefined : t('money.notFinal')} />
         {batch.status === 'closed' && r.salesNetC > 0 && r.realizedProfitC != null && (
-          <Stat label={t('money.margin')} value={`${num((r.realizedProfitC / r.salesNetC) * 100, 2)} %`} />
+          <Stat label={t('money.margin')} value={`${num((r.realizedProfitC / r.salesNetC) * 100, 2)} %`} />
         )}
         {debtsHere && <Stat label={t('money.receivable')} value={money(debtsHere.owedToUs)} />}
         {debtsHere && <Stat label={t('money.payable')} value={money(debtsHere.weOwe)} />}

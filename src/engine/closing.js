@@ -2,10 +2,13 @@
 // a count conflict block it; the rest are warnings or questions. Debts may
 // stay open: they remain visible and can be collected or paid after closing.
 
+import { debtsOfBatch } from './debts.js'
+
 export function closingChecklist({ result, batchId, batchFeed = {}, debts, unallocatedCount = 0 }) {
   const left = Object.values(batchFeed).reduce((s, x) => s + (Number(x?.leftKg) || 0), 0)
-  const owedToUs = (debts?.receivables || []).filter((r) => r.batchId === batchId && r.dueC > 0).reduce((s, r) => s + r.dueC, 0)
-  const weOwe = (debts?.payables || []).filter((r) => r.batchId === batchId && r.dueC > 0).reduce((s, r) => s + r.dueC, 0)
+  const owed = (rows) => debtsOfBatch(rows, batchId).filter((r) => r.dueC > 0).reduce((s, r) => s + r.dueC, 0)
+  const owedToUs = owed(debts?.receivables)
+  const weOwe = owed(debts?.payables)
   const conflict = result.status === 'conflict' || (result.conflicts || []).length > 0
   return [
     { key: 'liveZero', ok: result.live === 0, blocking: true, params: { n: result.live } },

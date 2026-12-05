@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { biggestCost, perBirdChange, mortalityImpact, dailyCosts, compareClosed, farmKpis } from '../../src/engine/analytics.js'
 import { replayBatch } from '../../src/engine/batch.js'
-import { toC } from '../../src/engine/money.js'
+import { toC, fromC } from '../../src/engine/money.js'
 
 let seq = 0
 const ev = (kind, date, extra) => ({ kind, date, seq: ++seq, id: `e${seq}`, ...extra })
@@ -54,5 +54,21 @@ describe('farmKpis', () => {
     const data = { batches: [{ id: 'b1', status: 'open' }, { id: 'b2', status: 'closed' }, { id: 'b3', status: 'open', voided: { reason: 'x' } }] }
     const engine = { batches: { b1: { received: 1000, live: 900, dead: { total: 50 }, sold: 50 }, b2: { received: 500, live: 0, dead: { total: 10 }, sold: 490 } } }
     expect(farmKpis(data, engine)).toMatchObject({ activeBatches: 1, received: 1000, live: 900, dead: 50, sold: 50 })
+  })
+})
+
+describe('the effect of deaths after a partial sale', () => {
+  // 2000 chicks (200 000) + 100 000 costs; 100 dead; 800 sold; then 20 000 more
+  const r = replayBatch([
+    { kind: 'receive', id: 'b', date: '2026-12-01', seq: 1, count: 2000, amountC: toC(200000) },
+    { kind: 'cost', id: 'f', date: '2026-12-02', seq: 2, amountC: toC(100000), category: 'feed' },
+    { kind: 'mortality', id: 'm', date: '2026-12-10', seq: 3, count: 100, period: 'day' },
+    { kind: 'sale', id: 's', date: '2026-12-20', seq: 4, count: 800, netC: toC(400000) },
+    { kind: 'cost', id: 'w', date: '2026-12-21', seq: 5, amountC: toC(20000), category: 'feed' },
+  ])
+  it('without the deaths: 1 200 birds left carrying 200 000 → 166,67 DA (not the pool spread on 1 200)', () => {
+    const m = mortalityImpact(r)
+    expect(fromC(m.perBirdC)).toBeCloseTo(176.08, 2)
+    expect(fromC(m.perBirdWithoutDeathsC)).toBeCloseTo(166.67, 2)
   })
 })

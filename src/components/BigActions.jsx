@@ -18,7 +18,11 @@ const ITEMS = [
   { kind: 'report', icon: FileText, tone: 'bg-white', route: '/reports' },
 ]
 
-export default function BigActions({ ctx = {}, routes = {} }) {
+// compact: four small tiles a row with short labels (batch page), so the
+// batch's numbers stay on the first screen.
+const SHORT = { mortality: 'mortality', addFeed: 'feed', addExpense: 'expense', weight: 'weight', vaccination: 'vaccination', sale: 'sale', voice: 'voice', report: 'report', dailyRound: 'round', newBatch: 'newBatch' }
+
+export default function BigActions({ ctx = {}, routes = {}, compact = false }) {
   const { t } = useI18n()
   const { open, available } = useActions()
   const navigate = useNavigate()
@@ -34,6 +38,19 @@ export default function BigActions({ ctx = {}, routes = {} }) {
     return open(kind, ctx)
   }
 
+  if (compact) {
+    return (
+      <div className="grid grid-cols-4 gap-2">
+        {shown.map(({ kind, icon: Icon, route }) => (
+          <button key={kind} type="button" aria-label={t(`actions.${kind}`)} onClick={() => go(kind, route)}
+            className="tile min-h-[68px] p-1.5 flex flex-col items-center justify-center gap-1 text-center active:scale-[.98] transition">
+            <span className="w-9 h-9 rounded-xl bg-corn-100 text-leaf-700 flex items-center justify-center"><Icon className="w-5 h-5" aria-hidden="true" /></span>
+            <span className="text-xs font-bold text-leaf-700 leading-tight">{t(`tile.${SHORT[kind]}`)}</span>
+          </button>
+        ))}
+      </div>
+    )
+  }
   return (
     <div className="grid grid-cols-3 gap-2">
       {shown.map(({ kind, icon: Icon, tone, route }) => (

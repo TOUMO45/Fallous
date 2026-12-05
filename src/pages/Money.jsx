@@ -101,7 +101,7 @@ function DebtList({ title, rows, name, money, date, action }) {
 // then every spending as its own card (icon, category, batch, date, amount).
 function ExpensesTab() {
   const { t, lang, date, num } = useI18n()
-  const { data, store, can, engine } = useFarm()
+  const { data, store, can, engine, asOf } = useFarm()
   const { open, available } = useActions()
   const [batchId, setBatchId] = useState('')
   const [category, setCategory] = useState('')
@@ -110,7 +110,8 @@ function ExpensesTab() {
   const batches = live(data.batches)
   const name = (id) => batches.find((b) => b.id === id)?.name || ''
   const money = (c) => formatDZD(c, { lang })
-  const all = useMemo(() => expenseRows(data.money, { batchId: batchId || null }), [data.money, batchId])
+  const feedGivenC = batchId ? Math.max(0, engine.batches[batchId]?.costByCategory?.feed || 0) : 0
+  const all = useMemo(() => expenseRows(data.money, { batchId: batchId || null, feedGivenC, feedDate: asOf }), [data.money, batchId, feedGivenC, asOf])
   const summary = useMemo(() => expenseSummary(all), [all])
   const query = q.trim().toLowerCase()
   const rows = all.filter((r) => (!category || r.category === category) && (!query || (r.label || '').toLowerCase().includes(query)))
@@ -174,7 +175,7 @@ function ExpensesTab() {
         <ul className="space-y-2">
           {rows.map((r) => {
             const { color } = lookOf(r.category)
-            const where = r.batchIds.length === 0 ? (r.type === 'feedPurchase' ? t('exp.store') : t('exp.farmWide'))
+            const where = r.type === 'feedGiven' ? t('exp.fromStore') : r.batchIds.length === 0 ? (r.type === 'feedPurchase' ? t('exp.store') : t('exp.farmWide'))
               : r.batchIds.length === 1 ? name(r.batchIds[0]) : t('exp.shared', { n: num(r.batchIds.length) })
             return (
               <li key={r.id} className="tile p-3 flex items-center gap-3">
@@ -187,11 +188,11 @@ function ExpensesTab() {
                   <p className="text-sm text-ink-soft">
                     <span className="font-bold text-leaf-700">{where}</span>
                     {r.type === 'feedPurchase' && r.feedType && <> · {t(`feed.${r.feedType}`)} · {t('exp.bags', { n: num(r.bags) })}</>}
-                    <span className="text-ink-faint"> · {date(r.date)}</span>
+                    {r.type !== 'feedGiven' && <span className="text-ink-faint"> · {date(r.date)}</span>}
                   </p>
                   {r.label && <p className="text-xs text-ink-faint truncate">{r.label}</p>}
                 </div>
-                {can.owner && r.type !== 'chicks' && (
+                {can.owner && r.type !== 'chicks' && r.type !== 'feedGiven' && (
                   <button type="button" onClick={() => setVoiding(r)} aria-label={t('exp.void')}
                     className="min-h-tap min-w-[40px] rounded-xl text-ink-faint hover:bg-cream-200 inline-flex items-center justify-center"><Ban className="w-5 h-5" /></button>
                 )}

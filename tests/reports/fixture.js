@@ -7,7 +7,7 @@ import { computeFarm } from '../../src/engine/index.js'
 import { toC } from '../../src/engine/money.js'
 import { BUILTIN_BREEDS } from '../../src/engine/breeds.js'
 
-export function fixture() {
+export function fixture({ shared = false } = {}) {
   let seq = 0
   const data = { batches: [], ops: [], money: [], schedule: [], breeds: BUILTIN_BREEDS.map((b) => ({ ...b })), audit: [], members: [] }
   const add = (writes) => { for (const w of writes) data[w.col].push({ id: w.id, ...w.data, seq: ++seq, createdBy: 'u1' }); return writes }
@@ -26,6 +26,13 @@ export function fixture() {
   add(buildTreatment({ id: 't1', batchId: 'b1', product: 'Vitamine AD3E', startDate: '2026-11-08', lastUseDate: '2026-11-10', date: '2026-11-08' }))
   add(buildSale({ id: 's1', batchId: 'b1', kind: 'liveKg', count: 400, weightKg: 960, unitPrice: 300, buyer: 'علي', paidNow: 200000, dueDate: '2026-12-10', date: '2026-12-05', live: 980 }))
   add(buildPayment({ id: 'p9', againstId: 's1', direction: 'in', amount: 50000, date: '2026-12-08', dueC: toC(88000) }))
+  if (shared) {
+    // a second batch sharing a worker and the electricity bill 60/40
+    add(buildBatch({ id: 'b2', name: 'كوطة 02', number: 2, received: 500, unitPrice: 100, breedId: 'cobb500', receivedDate: '2026-11-10', hatchDate: '2026-11-10' }, settings))
+    const [ag2] = add(buildWageAgreement({ id: 'w2', workerName: 'كريم', kind: 'daily', rate: 1000, batchShares: [{ batchId: 'b1', pct: 60 }, { batchId: 'b2', pct: 40 }] }))
+    add(buildWageAccrual({ id: 'w2d', agreement: { id: ag2.id, ...ag2.data }, days: 20, date: '2026-11-30', paidNow: 8000 }))
+    add(buildExpense({ id: 'el', category: 'electricity', total: 30000, date: '2026-11-30', allocations: [{ batchId: 'b1', pct: 60 }, { batchId: 'b2', pct: 40 }], paidNow: 10000 }))
+  }
   const engine = computeFarm(data, { asOf: '2026-12-12', settings, withMoney: true })
   return { data, engine, settings, farm: { name: 'مدجنة الواحة', ownerName: 'فاطمة', phone: '0550123456', settings } }
 }

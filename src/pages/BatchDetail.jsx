@@ -50,7 +50,7 @@ export default function BatchDetail() {
   const n = dayN(batch, asOf)
   const money = (c, d = 0) => formatDZD(c, { lang, decimals: d })
   const ops = data.ops.filter((o) => o.batchId === id)
-  const pct = (v) => (v == null ? t('common.notComputable') : `${num(v, 2)} %`)
+  const pct = (v) => (v == null ? t('common.notComputable') : `${num(v, 2)} %`)
 
   const tabs = [
     { value: 'summary', label: t('batchTabs.summary') },
@@ -92,7 +92,7 @@ export default function BatchDetail() {
         <Notice tone="warn" title={t('closing.drift', { cost: formatDZD(drift.costDeltaC, { lang }), profit: formatDZD(drift.profitDeltaC, { lang }) })}
           action={can.owner && <Button variant="soft" onClick={() => setAccepting(true)}>{t('closing.accept')}</Button>} />
       )}
-      {batch.status !== 'closed' && <BigActions ctx={{ batchId: batch.id }} />}
+      {batch.status !== 'closed' && <BigActions compact ctx={{ batchId: batch.id }} />}
       {can.seesMoney && <Link to={`/reports/batch/${batch.id}`} className="block"><Button variant="soft" block>{t('actions.report')}</Button></Link>}
 
       <Tabs value={tab} onChange={setTab} tabs={tabs} />

@@ -19,10 +19,14 @@ describe('closingChecklist (requirements §20)', () => {
     expect(item(c, 'feedLeftSettled')).toMatchObject({ ok: false, blocking: false })
   })
   it('debts stay open after closing: shown, not blocking', () => {
-    const debts = { receivables: [{ batchId: 'b1', dueC: toC(1000) }], payables: [] }
+    const debts = { receivables: [{ batchId: 'b1', dueC: toC(1000), shares: [{ batchId: 'b1', frac: 1 }] }], payables: [] }
     const c = closingChecklist({ result: result(), batchId: 'b1', debts })
     expect(item(c, 'customerDebts')).toMatchObject({ ok: false, blocking: false })
     expect(c.some((i) => i.blocking && !i.ok)).toBe(false)
+  })
+  it('a supplier bill shared 60/40: the checklist shows only this batch’s 40 %', () => {
+    const debts = { receivables: [], payables: [{ batchId: 'b0', totalC: toC(10000), paidC: 0, dueC: toC(10000), shares: [{ batchId: 'b0', frac: 0.6 }, { batchId: 'b1', frac: 0.4 }] }] }
+    expect(item(closingChecklist({ result: result(), batchId: 'b1', debts }), 'supplierDebts').params.amountC).toBe(toC(4000))
   })
   it('a count conflict blocks the closing', () => {
     const c = closingChecklist({ result: result({ status: 'conflict', conflicts: [{}] }), batchId: 'b1' })

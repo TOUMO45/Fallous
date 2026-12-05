@@ -15,10 +15,14 @@ function row(m) {
   return null
 }
 
-export function expenseRows(money = [], { batchId = null, category = null } = {}) {
-  return live(money)
-    .map(row)
-    .filter(Boolean)
+// With a batch filter, the feed bought for the store does not belong to the
+// batch: what it was given (at average cost, from the engine) is added as one
+// line instead, so the total is the batch's cost without the chicks.
+export function expenseRows(money = [], { batchId = null, category = null, feedGivenC = 0, feedDate = null } = {}) {
+  const given = batchId && feedGivenC > 0
+    ? [{ id: `feed-given-${batchId}`, type: 'feedGiven', category: 'feed', amountC: feedGivenC, totalC: feedGivenC, date: feedDate, batchIds: [batchId], label: '', shares: { [batchId]: feedGivenC } }]
+    : []
+  return [...live(money).map(row).filter(Boolean), ...given]
     .filter((r) => !category || r.category === category)
     .filter((r) => !batchId || r.shares[batchId] != null)
     .map((r) => (batchId ? { ...r, amountC: r.shares[batchId] } : r))

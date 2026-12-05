@@ -28,7 +28,7 @@ export default function GrowthTab({ batch, result: r }) {
           sub={last ? `${date(last.date)} · ${t('weight.sample', { n: num(last.n) })}` : undefined} />
         <Stat label={t('weight.change')} value={last?.deltaG != null ? `${last.deltaG > 0 ? '+' : ''}${num(last.deltaG)} ${t('common.g')}` : '—'} />
         {estLiveKg != null && <Stat label={`${t('weight.totalLive')} (${t('common.estimated')})`} value={`${num(estLiveKg)} ${t('common.kg')}`} />}
-        {last?.uniformityPct != null && <Stat label={t('weight.uniformity')} value={`${num(last.uniformityPct, 1)} %`} />}
+        {last?.uniformityPct != null && <Stat label={t('weight.uniformity')} value={`${num(last.uniformityPct, 1)} %`} />}
       </div>
 
       <section className="card space-y-2">

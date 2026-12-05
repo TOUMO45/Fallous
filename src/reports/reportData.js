@@ -7,6 +7,7 @@ import { scheduleView } from '../engine/vaccines.js'
 import { withdrawalEnd } from '../engine/readiness.js'
 import { mortalityStats } from '../engine/checks.js'
 import { dailyCosts } from '../engine/analytics.js'
+import { debtsOfBatch } from '../engine/debts.js'
 
 export const REPORT_SECTIONS = ['farm', 'batch', 'dates', 'counts', 'expenses', 'feed', 'health', 'vaccinations', 'labor', 'mortality', 'weights', 'sales', 'debts', 'costPerBird', 'profit', 'charts', 'missing', 'assumptions', 'issuedAt']
 
@@ -30,7 +31,14 @@ export function buildBatchReport({ data, engine, farm, settings, batchId, issued
     const a = (m.allocations || []).find((x) => x.batchId === batchId)
     if (a) rows.push({ date: m.date, category: m.category, label: m.label || '', amountC: a.amountC, totalC: m.totalC, shared: (m.allocations || []).length > 1, payee: m.payee || '' })
   }
-  rows.sort((x, y) => x.date.localeCompare(y.date))
+  // the feed given from the store, by type, at its average cost (last issue date)
+  for (const type of ['demarrage', 'croissance', 'finition']) {
+    const costC = r.feed?.[type]?.costC || 0
+    if (!costC) continue
+    const issues = ops.filter((o) => o.type === 'feedIssue' && o.feedType === type).map((o) => o.date).sort()
+    rows.push({ date: issues.at(-1) || b.receivedDate, category: 'feed', feedType: type, label: '', amountC: costC, payee: '' })
+  }
+  rows.sort((x, y) => (x.date || '').localeCompare(y.date || ''))
   const costTotal = sum(Object.values(r.costByCategory || {}), (v) => Math.max(0, v))
   const byCategory = Object.entries(r.costByCategory || {}).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1])
     .map(([category, amountC]) => ({ category, amountC, pct: costTotal > 0 ? (amountC / costTotal) * 100 : 0 }))
@@ -65,9 +73,11 @@ export function buildBatchReport({ data, engine, farm, settings, batchId, issued
   // labour: what was owed to each worker on this batch, paid and remaining
   const paidOn = (id) => sum(money.filter((m) => m.type === 'payment' && m.againstId === id), (m) => m.amountC)
   const labor = money.filter((m) => m.type === 'wageAgreement').map((ag) => {
+    // a worker shared between batches: only this batch's part of each accrual
     const accruals = money.filter((m) => m.type === 'expense' && m.agreementId === ag.id && (m.allocations || []).some((a) => a.batchId === batchId))
-    const dueC = sum(accruals, (m) => m.totalC)
-    const paidC = sum(accruals, (m) => paidOn(m.id))
+    const partOf = (m) => (m.totalC ? sum((m.allocations || []).filter((a) => a.batchId === batchId), (a) => a.amountC) / m.totalC : 0)
+    const dueC = sum(accruals, (m) => Math.round(m.totalC * partOf(m)))
+    const paidC = sum(accruals, (m) => Math.round(paidOn(m.id) * partOf(m)))
     return { worker: ag.workerName, kind: ag.kind, rateC: ag.rateC, dueC, paidC, remainingC: dueC - paidC }
   }).filter((x) => x.dueC > 0)
 
@@ -82,8 +92,8 @@ export function buildBatchReport({ data, engine, farm, settings, batchId, issued
   if (r.flags?.includes('feedCostEstimated')) assumptions.push('report.assume.feedEstimated')
   for (const a of r.performance?.assumptions || []) assumptions.push(a)
 
-  const recv = (engine.debts?.receivables || []).filter((x) => x.batchId === batchId)
-  const pay = (engine.debts?.payables || []).filter((x) => x.batchId === batchId)
+  const recv = debtsOfBatch(engine.debts?.receivables, batchId)
+  const pay = debtsOfBatch(engine.debts?.payables, batchId)
   const closed = b.status === 'closed'
   const lastSale = sales.at(-1)?.date
 

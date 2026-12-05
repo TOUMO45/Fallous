@@ -30,6 +30,8 @@ export function debts({ money = [] }, asOf) {
     const dueC = total - paidC
     return {
       id: m.id, type: m.type, category: m.category, party: partyOf(m), batchId: m.batchId || m.allocations?.[0]?.batchId || null,
+      shares: m.batchId ? [{ batchId: m.batchId, frac: 1 }]
+        : (m.allocations || []).filter((a) => a.batchId && total).map((a) => ({ batchId: a.batchId, frac: (a.amountC || 0) / total })),
       date: m.date, totalC: total, paidC, dueC, dueDate: m.dueDate || null,
       overdue: Boolean(m.dueDate && m.dueDate < asOf && dueC > 0),
     }
@@ -53,4 +55,16 @@ export function debts({ money = [] }, asOf) {
       return all.find((r) => r.id === id)?.dueC ?? null
     },
   }
+}
+
+// One batch's part of a list of debts: a bill shared between batches counts
+// only that batch's share of what is owed and paid.
+export function debtsOfBatch(rows = [], batchId) {
+  return rows.flatMap((r) => {
+    const share = (r.shares || []).find((x) => x.batchId === batchId)
+    if (!share) return []
+    if (share.frac === 1) return [r]
+    const part = (c) => Math.round((c || 0) * share.frac)
+    return [{ ...r, totalC: part(r.totalC), paidC: part(r.paidC), dueC: part(r.totalC) - part(r.paidC), shared: true }]
+  })
 }

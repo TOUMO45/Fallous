@@ -41,7 +41,7 @@ export function replayFeed({ ops = [], money = [] }, { feedLowBags = {}, bagKg =
 
   for (const e of events) {
     const s = byType[e.feedType]
-    const kg = Number(e.kg) || 0
+    let kg = Number(e.kg) || 0
     switch (e.type) {
       case 'feedIn': {
         const m = purchaseMoney.get(e.id)
@@ -50,16 +50,19 @@ export function replayFeed({ ops = [], money = [] }, { feedLowBags = {}, bagKg =
         s.stockKg += kg
         s.bagKg = Number(e.bagKg) || s.bagKg
         if (m) { s.purchasedC += m.totalC; s.stockValueC += m.totalC }
-        // Feed handed out before any price was known is priced by this
-        // purchase: its value leaves the store and goes to that batch.
+        // Feed handed out before this purchase was entered (none in the store,
+        // or more than the store held) is priced by this purchase: its value
+        // leaves the store and goes to that batch, replacing any provisional cost.
         if (m && kg > 0) {
           const perKg = m.totalC / kg
           for (const u of unpriced[e.feedType].splice(0)) {
+            if (u.kg <= 1e-9) continue
             const costC = u.kg * perKg
-            opCost.set(u.id, { costC, estimated: true })
+            const prev = opCost.get(u.id)
+            opCost.set(u.id, { costC: (prev?.costC || 0) - u.provC + costC, estimated: true })
             const b = bt(u.batchId, e.feedType)
-            b.costC += costC
-            b.unpricedKg -= u.kg
+            b.costC += costC - u.provC
+            if (u.unpriced) b.unpricedKg -= u.kg
             b.costUnknown = b.unpricedKg > 1e-9
             b.costEstimated = true
             s.stockValueC -= costC
@@ -73,24 +76,51 @@ export function replayFeed({ ops = [], money = [] }, { feedLowBags = {}, bagKg =
         b.issuedKg += kg
         s.issuedKg += kg
         let cost = { costC: null, estimated: true }
+        const short = Math.max(0, kg - Math.max(0, s.stockKg))
         if (withMoney && s.avgCPerKg != null) {
-          const short = Math.max(0, kg - Math.max(0, s.stockKg))
+          // what the store held leaves at its average; the kg it did not hold
+          // are charged at that average for now and re-priced by the next purchase
           cost = { costC: kg * s.avgCPerKg, estimated: short > 0 }
+          const fromStoreC = (kg - short) * s.avgCPerKg
+          s.stockValueC -= fromStoreC
+          if (short > 0) unpriced[e.feedType].push({ id: e.id, batchId: e.batchId, kg: short, provC: short * s.avgCPerKg, unpriced: false })
         }
         if (kg > s.stockKg) warnings.push({ key: 'feed.warn.negativeStock', feedType: e.feedType, date: e.date })
         s.stockKg -= kg
-        if (cost.costC != null) s.stockValueC -= cost.costC
-        if (Math.abs(s.stockKg) < 1e-9) { s.stockKg = 0; s.stockValueC = 0 }
+        if (Math.abs(s.stockKg) < 1e-9 || s.stockKg < 0) s.stockValueC = 0
+        if (Math.abs(s.stockKg) < 1e-9) s.stockKg = 0
         opCost.set(e.id, cost)
         if (cost.costC == null) {
           b.costUnknown = true
-          if (withMoney) { b.unpricedKg += kg; unpriced[e.feedType].push({ id: e.id, batchId: e.batchId, kg }) }
+          if (withMoney) { b.unpricedKg += kg; unpriced[e.feedType].push({ id: e.id, batchId: e.batchId, kg, provC: 0, unpriced: true }) }
         } else b.costC += cost.costC
         if (cost.estimated) b.costEstimated = true
         break
       }
       case 'feedReturn': {
         const b = bt(e.batchId, e.feedType)
+        // returned before the purchase that prices it was entered: the batch
+        // simply kept less of the feed still waiting for a price
+        if (withMoney && b.unpricedKg > 1e-9) {
+          let rest = kg
+          for (const u of [...unpriced[e.feedType]].reverse()) {
+            if (rest <= 1e-9) break
+            if (!u.unpriced || u.batchId !== e.batchId) continue
+            const take = Math.min(rest, u.kg)
+            u.kg -= take
+            b.unpricedKg -= take
+            rest -= take
+            if (u.kg <= 1e-9) opCost.set(u.id, { costC: 0, estimated: true }) // all given back
+          }
+          const netted = kg - rest
+          b.returnedKg += netted
+          s.returnedKg += netted
+          s.stockKg += netted
+          b.costUnknown = b.unpricedKg > 1e-9
+          opCost.set(e.id, { costC: 0, estimated: true })
+          if (rest <= 1e-9) break
+          kg = rest // the rest goes back as a normal return
+        }
         const netKg = b.issuedKg - b.returnedKg
         const perKg = netKg > 0 && !b.costUnknown ? b.costC / netKg : null
         b.returnedKg += kg

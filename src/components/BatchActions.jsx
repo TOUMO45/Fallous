@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/I18nProvider.jsx'
 import { useFarm, live } from '../data/useFarm.jsx'
 import { Sheet, TextInput, AmountInput, DateInput, Select, Confirm, Notice } from './ui/index.jsx'
 import { SaveBar } from './forms/common.jsx'
-import { batchRemovalPlan, batchEditPlan } from '../engine/batchRemoval.js'
+import { batchRemovalPlan, batchEditPlan, batchReshares } from '../engine/batchRemoval.js'
 import { validateBatchDates, todayAlgiers } from '../engine/dates.js'
 import { breedLabel } from '../engine/breeds.js'
 import { fromC } from '../engine/money.js'
@@ -19,6 +19,10 @@ export default function BatchActions({ batch }) {
 
   async function remove(reason) {
     setMode(null)
+    // shared bills first: this batch's part moves to the batches left
+    for (const e of batchReshares(batch.id, data)) {
+      try { await store.edit(e.col, e.id, e.patch, reason, e.prev) } catch { /* retried with the next delete */ }
+    }
     for (const [col, id] of plan) {
       try { await store.voidRecord(col, id, reason) } catch { /* already cancelled */ }
     }

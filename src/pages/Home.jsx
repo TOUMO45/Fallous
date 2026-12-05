@@ -135,7 +135,7 @@ export default function Home() {
               {can.seesMoney && (
                 <div className="grid grid-cols-2 gap-2">
                   <Kpi icon={Bird} label={t('kpi.costPerChick')} value={money(r.perBirdC, 2)} to={`/batches/${batch.id}?tab=money`} />
-                  <Kpi icon={Receipt} label={t('kpi.expenses')} value={money(r.productionCostC)} to="/money" />
+                  <Kpi icon={Receipt} label={t('kpi.batchCost')} value={money(r.productionCostC)} to={`/batches/${batch.id}?tab=money`} />
                 </div>
               )}
             </div>

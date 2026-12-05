@@ -29,7 +29,11 @@ export function batchFacts(batch, { data, engine, asOf }) {
   const received = Number(batch.received) || 0
   const money = live(data.money)
   const sales = money.filter((m) => m.type === 'sale' && m.batchId === batch.id)
-  const kgSales = sales.filter((s) => s.kind !== 'head' && s.weightKg > 0)
+  // a live kg and a carcass kg are different goods: the price is read for the
+  // way most of the batch was sold, and compared only with batches sold the same way
+  const kgOf = (kind) => sum(sales.filter((s) => s.kind === kind && s.weightKg > 0), (s) => Number(s.weightKg))
+  const priceKind = kgOf('slaughterKg') > kgOf('liveKg') ? 'slaughterKg' : 'liveKg'
+  const kgSales = sales.filter((s) => s.kind === priceKind && s.weightKg > 0)
   const kgSold = sum(kgSales, (s) => Number(s.weightKg))
   const soldCount = sum(sales, (s) => s.count)
   const salesNetC = sum(sales, (s) => s.netC)
@@ -65,6 +69,7 @@ export function batchFacts(batch, { data, engine, asOf }) {
     kgSold,
     soldCount,
     salesNetC,
+    priceKind,
     pricePerKgC: kgSold > 0 ? sum(kgSales, (s) => s.unitPriceC * s.weightKg) / kgSold : null,
     netPerBirdSoldC: soldCount > 0 ? salesNetC / soldCount : null,
     avgSaleAge: saleAge,
@@ -131,12 +136,16 @@ export function advisorReport({ data, engine, asOf, batchId }) {
   const bf = bestOf(others, 'fcr', true)
   const refFcr = bf ? bf.fcr : REFERENCE.fcr
   // feed per kg is judged only on a closed batch: before, the feed still in the shed counts as eaten
+  // the extra kg are valued at the best feed price when the price gap is its own
+  // finding, so the two findings add up without counting the gap twice
+  const bfp = bestOf(others, 'feedPricePerKgC', true)
+  const priceGap = bfp && focus.feedPricePerKgC != null && focus.feedPricePerKgC > bfp.feedPricePerKgC * 1.01
+  const extraKgPriceC = priceGap ? bfp.feedPricePerKgC : focus.feedPricePerKgC
   if (focus.closed && focus.fcr != null && focus.fcr - refFcr > 0.05) {
-    push('adv.fcr', focus.producedKg && focus.feedPricePerKgC ? (focus.fcr - refFcr) * focus.producedKg * focus.feedPricePerKgC : null,
+    push('adv.fcr', focus.producedKg && extraKgPriceC ? (focus.fcr - refFcr) * focus.producedKg * extraKgPriceC : null,
       { fcr: Math.round(focus.fcr * 100) / 100, best: Math.round(refFcr * 100) / 100, bestName: bf?.name || null, reference: !bf }, { estimated: true })
   } else if (focus.closed && bf && focus.fcr != null && focus.fcr <= bf.fcr) strengths.push({ key: 'adv.good.fcr', params: { fcr: Math.round(focus.fcr * 100) / 100 } })
-  const bfp = bestOf(others, 'feedPricePerKgC', true)
-  if (bfp && focus.feedPricePerKgC != null && focus.feedPricePerKgC > bfp.feedPricePerKgC * 1.01) {
+  if (priceGap) {
     push('adv.feedPrice', (focus.feedPricePerKgC - bfp.feedPricePerKgC) * focus.feedKg,
       { price: Math.round((focus.feedPricePerKgC * 50) / 100), best: Math.round((bfp.feedPricePerKgC * 50) / 100), bestName: bfp.name })
   }
@@ -146,7 +155,7 @@ export function advisorReport({ data, engine, asOf, batchId }) {
   if (bc && focus.chickPriceC != null && focus.chickPriceC > bc.chickPriceC * 1.03) {
     push('adv.chickPrice', (focus.chickPriceC - bc.chickPriceC) * focus.received, { price: focus.chickPriceC / 100, best: bc.chickPriceC / 100, bestName: bc.name })
   }
-  const bp = bestOf(others, 'pricePerKgC', false)
+  const bp = bestOf(others.filter((f) => f.priceKind === focus.priceKind), 'pricePerKgC', false)
   if (bp && focus.pricePerKgC != null && focus.pricePerKgC < bp.pricePerKgC * 0.99) {
     push('adv.price', (bp.pricePerKgC - focus.pricePerKgC) * focus.kgSold, { price: round1(focus.pricePerKgC / 100), best: round1(bp.pricePerKgC / 100), bestName: bp.name })
   } else if (bp && focus.pricePerKgC != null && focus.pricePerKgC >= bp.pricePerKgC) strengths.push({ key: 'adv.good.price', params: { price: round1(focus.pricePerKgC / 100) } })

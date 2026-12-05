@@ -38,3 +38,16 @@ describe('expenseSummary', () => {
     expect(s.byCategory[0].pct).toBeCloseTo((14000 / 26000) * 100, 5)
   })
 })
+
+describe('one batch’s expenses include the feed it was given', () => {
+  it('filtered on b1: its expenses plus one «feed given» line from the store, so the total is the batch’s cost without chicks', () => {
+    const rows = expenseRows(money, { batchId: 'b1', feedGivenC: toC(7000), feedDate: '2026-12-06' })
+    const fed = rows.find((r) => r.type === 'feedGiven')
+    expect(fed).toMatchObject({ category: 'feed', amountC: toC(7000), batchIds: ['b1'] })
+    expect(expenseSummary(rows).totalC).toBe(toC(3000 + 4500 + 7000))
+  })
+  it('no feed given, or no batch chosen: no such line', () => {
+    expect(expenseRows(money, { batchId: 'b1', feedGivenC: 0 }).some((r) => r.type === 'feedGiven')).toBe(false)
+    expect(expenseRows(money, { feedGivenC: toC(7000) }).some((r) => r.type === 'feedGiven')).toBe(false)
+  })
+})

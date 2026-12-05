@@ -250,8 +250,14 @@ export function buildRound(rows, date, roundIds = {}) {
     for (const [period, count] of deaths) {
       writes.push({ col: 'ops', id: `${base}-${row.batchId}-m-${period}`, data: { type: 'mortality', batchId: row.batchId, count, period, date, linkId: base } })
     }
-    if (Number(row.feedKg) > 0 && row.feedType) {
+    const fed = Number(row.feedKg) > 0 && row.feedType
+    if (fed) {
       writes.push({ col: 'ops', id: `${base}-${row.batchId}-f`, data: { type: 'feedIssue', batchId: row.batchId, feedType: row.feedType, kg: Number(row.feedKg), date } })
+    }
+    // «لا نفوق اليوم»: a 0 typed on purpose still marks the day as recorded
+    const saidZero = ['day', 'night', 'unknown'].some((p) => row[p] !== null && row[p] !== undefined && row[p] !== '' && Number(row[p]) === 0)
+    if (!total && !fed && saidZero) {
+      writes.push({ col: 'ops', id: `${base}-${row.batchId}-m-none`, data: { type: 'mortality', batchId: row.batchId, count: 0, period: 'day', date, linkId: base } })
     }
   }
   if (!writes.length) fail('round.nothing')

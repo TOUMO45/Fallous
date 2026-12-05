@@ -27,7 +27,7 @@ export function excelWorkbook(report, t, lang = 'ar') {
     [], [t('report.issuedAt'), report.issuedAt?.replace('T', ' ')],
   ])
   add('report.sheet.expenses', [[t('common.date'), t('expense.category'), t('expense.label'), t('expense.amount'), t('expense.payee')],
-    ...report.expenses.rows.map((r) => [d(r.date), r.category === 'chicks' ? t('kind.chicks') : t(`cat.${r.category}`), r.label, da(r.amountC), r.payee])])
+    ...report.expenses.rows.map((r) => [d(r.date), r.category === 'chicks' ? t('kind.chicks') : t(`cat.${r.category}`), r.feedType ? t(`feed.${r.feedType}`) : r.label, da(r.amountC), r.payee])])
   add('report.sheet.feed', [[t('feed.type'), t('feed.bags'), t('common.kg'), t('feed.purchaseValue'), t('feed.issued'), t('feed.returned'), t('feed.left'), t('perf.feedEaten'), t('feed.charged')],
     ...report.feed.rows.map((r) => [t(`feed.${r.type}`), r.bags, r.kg, da(r.purchasedC), r.issuedKg, r.returnedKg, r.leftKg ?? '', r.consumedKg, da(r.chargedC)])])
   add('report.sheet.mortality', [[t('common.date'), t('mortality.day'), t('mortality.night'), t('mortality.unknown')],

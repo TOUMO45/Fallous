@@ -64,10 +64,10 @@ export default function FarmDashboard() {
                     <td className="p-1">{breedLabel(data.breeds.find((b) => b.id === r.breedId), lang)}</td>
                     <td className="p-1">{r.ageAtLastSale ?? '—'}</td>
                     <td className="p-1">{r.saleKinds.map((k) => t(`sale.${k}`)).join('، ')}</td>
-                    <td className="p-1">{r.mortalityPct == null ? '—' : `${num(r.mortalityPct, 1)} %`}</td>
+                    <td className="p-1">{r.mortalityPct == null ? '—' : `${num(r.mortalityPct, 1)} %`}</td>
                     <td className="p-1">{r.fcr == null ? '—' : num(r.fcr, 2)}</td>
                     {can.seesMoney && <td className="p-1">{money(r.netProfitC)}</td>}
-                    {can.seesMoney && <td className="p-1">{r.marginPct == null ? '—' : `${num(r.marginPct, 1)} %`}</td>}
+                    {can.seesMoney && <td className="p-1">{r.marginPct == null ? '—' : `${num(r.marginPct, 1)} %`}</td>}
                   </tr>
                 ))}
               </tbody>

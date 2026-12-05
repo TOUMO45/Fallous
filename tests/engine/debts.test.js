@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { debts, saleTotals } from '../../src/engine/debts.js'
+import { debts, saleTotals, debtsOfBatch } from '../../src/engine/debts.js'
 import { buildSale, buildPayment, buildOtherIncome, buildExpense, buildBatch, DEFAULT_SETTINGS } from '../../src/data/records.js'
 import { replayBatch } from '../../src/engine/batch.js'
 import { batchEvents } from '../../src/engine/events.js'
@@ -91,5 +91,21 @@ describe('debts (requirements §14, §15)', () => {
     const pay = rec(buildPayment({ againstId: 's1', direction: 'in', amount: 1000, date: '2027-01-02', dueC: toC(325000) })).map((p) => ({ ...p, voided: { reason: 'x' } }))
     const d = debts({ money: [...pick(sale, 'money'), ...pay] }, '2027-01-05')
     expect(d.receivables[0].paidC).toBe(0)
+  })
+})
+
+describe('one batch’s part of the debts (a shared bill counts only its share)', () => {
+  const records = rec([
+    ...buildExpense({ id: 'el', category: 'electricity', total: 30000, date: '2026-12-01', allocations: [{ batchId: 'A', pct: 60 }, { batchId: 'B', pct: 40 }], paidNow: 10000 }),
+    ...buildSale({ id: 's1', batchId: 'A', kind: 'head', count: 10, unitPrice: 700, date: '2026-12-02', live: 100 }),
+  ])
+  const d = debts({ money: pick(records, 'money') }, '2026-12-05')
+  it('60/40 electricity of 30 000 with 10 000 paid: A owes 12 000, B owes 8 000', () => {
+    expect(debtsOfBatch(d.payables, 'A').map((r) => [r.totalC, r.paidC, r.dueC])).toEqual([[toC(18000), toC(6000), toC(12000)]])
+    expect(debtsOfBatch(d.payables, 'B').map((r) => [r.totalC, r.paidC, r.dueC])).toEqual([[toC(12000), toC(4000), toC(8000)]])
+  })
+  it('a sale of one batch stays whole on that batch only', () => {
+    expect(debtsOfBatch(d.receivables, 'A').map((r) => r.dueC)).toEqual([toC(7000)])
+    expect(debtsOfBatch(d.receivables, 'B')).toEqual([])
   })
 })

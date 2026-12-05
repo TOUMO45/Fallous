@@ -21,6 +21,10 @@ const per = (num, den) => (den > 0 ? num / den : null)
 export function replayBatch(events, { withMoney = true } = {}) {
   let live = 0
   let pool = 0
+  let chickPool = 0 // the part of the pool that is the chicks' price
+  // the same batch as if no bird had died (same costs): for «what deaths cost»
+  let liveND = 0
+  let poolND = 0
   let moneyKnown = withMoney
   const r = {
     received: 0, dead: { day: 0, night: 0, unknown: 0, total: 0 }, sold: 0, exited: 0,
@@ -43,9 +47,10 @@ export function replayBatch(events, { withMoney = true } = {}) {
     switch (e.kind) {
       case 'receive':
         live += e.count
+        liveND += e.count
         r.received += e.count
         if (e.amountC == null) moneyKnown = false
-        else { pool += e.amountC; r.productionCostC += e.amountC; add('chicks', e.amountC, e.date) }
+        else { pool += e.amountC; poolND += e.amountC; chickPool += e.amountC; r.productionCostC += e.amountC; add('chicks', e.amountC, e.date) }
         break
 
       case 'cost': {
@@ -57,7 +62,8 @@ export function replayBatch(events, { withMoney = true } = {}) {
           const back = Math.min(pool, -e.amountC)
           pool -= back
           r.feedReturnGainC += -e.amountC - back
-        } else if (live > 0) pool += e.amountC
+          poolND -= Math.min(poolND, -e.amountC)
+        } else if (live > 0) { pool += e.amountC; poolND += e.amountC }
         else r.lateCostsC += e.amountC
         break
       }
@@ -70,20 +76,24 @@ export function replayBatch(events, { withMoney = true } = {}) {
           break
         }
         const share = live > 0 ? (pool * e.count) / live : 0
+        const chickShare = live > 0 ? (chickPool * e.count) / live : 0
+        if (e.kind !== 'mortality' && liveND > 0) { poolND -= (poolND * Math.min(e.count, liveND)) / liveND; liveND -= Math.min(e.count, liveND) }
         if (e.kind === 'mortality') {
           r.dead[e.period in r.dead ? e.period : 'unknown'] += e.count
           r.dead.total += e.count
           live -= e.count
-          if (live === 0 && pool > 0) { r.recognizedLossC += pool; pool = 0 }
+          if (live === 0) { chickPool = 0; if (pool > 0) { r.recognizedLossC += pool; pool = 0 } }
         } else if (e.kind === 'exit') {
           r.exited += e.count
           r.exitCostC += share
           pool -= share
+          chickPool -= chickShare
           live -= e.count
         } else {
           r.sold += e.count
           r.cogsC += share
           pool -= share
+          chickPool -= chickShare
           live -= e.count
           if (e.netC == null) moneyKnown = false
           else { r.salesNetC += e.netC; r.sellingCostsC += e.sellingCostsC || 0 }
@@ -105,6 +115,8 @@ export function replayBatch(events, { withMoney = true } = {}) {
   const conflict = r.conflicts.length > 0
   r.live = live
   r.poolC = pool
+  r.perBirdNoDeathsC = per(poolND, liveND)
+  r.chickPoolC = Math.min(Math.max(0, chickPool), Math.max(0, pool))
   r.status = conflict ? 'conflict' : 'ok'
   r.mortalityPct = per(r.dead.total * 100, r.received)
   // At close the pool is 0: cost of sales + exits + losses + late costs − feed
@@ -115,7 +127,7 @@ export function replayBatch(events, { withMoney = true } = {}) {
   r.flags = [...r.flags]
 
   if (!moneyKnown || conflict) {
-    for (const k of ['poolC', 'productionCostC', 'cogsC', 'exitCostC', 'recognizedLossC', 'lateCostsC', 'feedReturnGainC',
+    for (const k of ['poolC', 'chickPoolC', 'perBirdNoDeathsC', 'productionCostC', 'cogsC', 'exitCostC', 'recognizedLossC', 'lateCostsC', 'feedReturnGainC',
       'realizedProfitC', 'perBirdC', 'salesNetC', 'sellingCostsC', 'otherIncomeC']) r[k] = null
     if (!moneyKnown) { r.costByCategory = {}; r.costByDate = {} }
     r.sales = r.sales.map((s) => ({ ...s, cogsC: null }))

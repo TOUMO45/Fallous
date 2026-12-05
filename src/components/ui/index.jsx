@@ -150,12 +150,15 @@ export function More({ children }) {
   )
 }
 
+// Up to 4 tabs share one row; more go in rows of 3, so none hides off-screen.
 export function Tabs({ tabs, value, onChange }) {
+  const layout = tabs.length > 4 ? 'grid grid-cols-3' : 'grid'
   return (
-    <div className="flex gap-1 overflow-x-auto bg-white rounded-xl p-1 shadow-card" role="tablist">
+    <div className={`${layout} gap-1 bg-white rounded-xl p-1 shadow-card border border-cream-200`} role="tablist"
+      style={tabs.length <= 4 ? { gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` } : undefined}>
       {tabs.map((tab) => (
         <button key={tab.value} role="tab" type="button" aria-selected={tab.value === value} onClick={() => onChange(tab.value)}
-          className={`min-h-[44px] shrink-0 rounded-lg px-3 text-sm font-semibold ${tab.value === value ? 'bg-leaf-500 text-white' : 'text-ink-soft'}`}>
+          className={`min-h-[44px] rounded-lg px-2 text-sm font-bold truncate ${tab.value === value ? 'bg-leaf-700 text-white' : 'text-ink-soft'}`}>
           {tab.label}
         </button>
       ))}

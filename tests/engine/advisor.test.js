@@ -8,7 +8,7 @@ import { addDays } from '../../src/engine/dates.js'
 import { advisorReport } from '../../src/engine/advisor.js'
 import { toC, fromC } from '../../src/engine/money.js'
 
-function farm() {
+function farm({ bKind = 'liveKg' } = {}) {
   let seq = 0
   const data = { batches: [], ops: [], money: [], schedule: [], breeds: [], audit: [], members: [] }
   const add = (writes) => { for (const w of writes) data[w.col].push({ id: w.id, ...w.data, seq: ++seq, createdBy: 'u' }); return writes }
@@ -35,7 +35,7 @@ function farm() {
   add(buildMortality({ id: 'mb2', batchId: 'B', count: 70, period: 'night', date: b(18), live: 990 }))
   add(buildMortality({ id: 'mb3', batchId: 'B', count: 10, period: 'day', date: b(30), live: 920 }))
   add(buildWeight({ id: 'wb', batchId: 'B', date: b(49), mode: 'total', sampleCount: 10, totalKg: 26 }))
-  add(buildSale({ id: 'sb', batchId: 'B', kind: 'liveKg', count: 910, weightKg: 2366, unitPrice: 280, paidNow: 300000, date: b(50), live: 910 }))
+  add(buildSale({ id: 'sb', batchId: 'B', kind: bKind, count: 910, weightKg: bKind === 'liveKg' ? 2366 : 1950, unitPrice: bKind === 'liveKg' ? 280 : 380, paidNow: 300000, date: b(50), live: 910 }))
   data.batches.find((x) => x.id === 'B').status = 'closed'
   data.batches.find((x) => x.id === 'B').closing = { date: b(51) }
   const asOf = b(60)
@@ -79,6 +79,15 @@ describe('expert report: where batch 02 lost money, compared with batch 01', () 
     expect(f.impactC).toBeGreaterThan(0)
   })
 
+  it('the extra feed is valued at batch 01’s feed price, so the dearer price is not counted twice', () => {
+    const [A, B] = r.facts
+    const extraKg = (B.fcr - A.fcr) * B.producedKg
+    expect(find('adv.fcr').impactC).toBeCloseTo(extraKg * A.feedPricePerKgC, 0)
+    // together: exactly what B's feed cost above «B's meat at A's feed per kg and A's price»
+    const together = find('adv.fcr').impactC + find('adv.feedPrice').impactC
+    expect(together).toBeCloseTo(B.feedKg * B.feedPricePerKgC - (B.feedKg - extraKg) * A.feedPricePerKgC, 0)
+  })
+
   it('sold 7 days later, half the sale still owed, cleaning break of only 6 days', () => {
     expect(find('adv.late')).toMatchObject({ params: { days: 50, best: 43 } })
     expect(find('adv.credit').params.pct).toBeGreaterThan(50)
@@ -95,6 +104,15 @@ describe('expert report: where batch 02 lost money, compared with batch 01', () 
     const ra = advisorReport({ data, engine, asOf, batchId: 'A' })
     expect(ra.strengths.map((s) => s.key)).toEqual(expect.arrayContaining(['adv.good.mortality', 'adv.good.price']))
     expect(ra.findings.find((f) => f.key === 'adv.mortality')).toBeUndefined()
+  })
+})
+
+describe('sale prices are compared like with like', () => {
+  it('a slaughtered kg (carcass) is never compared with a live kg', () => {
+    const { data, engine, asOf } = farm({ bKind: 'slaughterKg' })
+    const r = advisorReport({ data, engine, asOf, batchId: 'B' })
+    expect(r.findings.find((f) => f.key === 'adv.price')).toBeUndefined()
+    expect(r.strengths.find((s) => s.key === 'adv.good.price')).toBeUndefined()
   })
 })
 

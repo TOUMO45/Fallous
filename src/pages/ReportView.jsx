@@ -180,7 +180,7 @@ function BatchReport({ report: r, money, sum, sentence, summaryRef, breeds }) {
             [t('batch.received_short'), num(r.counts.received)], [t('batch.live'), num(r.counts.live)], [t('batch.dead'), num(r.counts.dead)],
             [t('batch.sold'), num(r.counts.sold)], [t('money.perBird'), money(r.costPerBird.currentC, 2)], [t('money.productionCost'), money(r.profit.productionCostC)],
             [t('money.salesNet'), money(r.profit.salesNetC)], [r.profit.final ? t('money.netProfit') : t('money.realizedProfit'), money(r.profit.realizedC)],
-            [t('money.margin'), r.profit.marginPct == null ? '—' : `${num(r.profit.marginPct, 1)} %`],
+            [t('money.margin'), r.profit.marginPct == null ? '—' : `${num(r.profit.marginPct, 1)} %`],
           ]} />
           {!r.profit.final && <p className="text-xs text-warn-700 mt-1">{t('money.notFinal')}</p>}
           <Bullets items={sum.map(sentence)} className="mt-2" />
@@ -188,14 +188,14 @@ function BatchReport({ report: r, money, sum, sentence, summaryRef, breeds }) {
       </div>
       <Block><h3 className="font-bold mb-1">{t('money.byCategory')}</h3><div style={{ height: 'auto' }}><CostByCategory costByCategory={r.charts.costByCategory} /></div></Block>
       <Table title={t('report.expenses')} head={[t('common.date'), t('expense.category'), t('expense.label'), t('expense.amount')]}
-        rows={r.expenses.rows.map((x) => [date(x.date), x.category === 'chicks' ? t('kind.chicks') : t(`cat.${x.category}`), `${x.label}${x.shared ? ` (${t('report.shared')})` : ''}`, money(x.amountC)])} />
+        rows={r.expenses.rows.map((x) => [date(x.date), x.category === 'chicks' ? t('kind.chicks') : t(`cat.${x.category}`), x.feedType ? t(`feed.${x.feedType}`) : `${x.label}${x.shared ? ` (${t('report.shared')})` : ''}`, money(x.amountC)])} />
       <Table title={t('feed.title')} head={[t('feed.type'), t('feed.bags'), t('common.kg'), t('feed.purchaseValue'), t('feed.issued'), t('perf.feedEaten'), t('feed.left'), t('feed.charged')]}
         rows={r.feed.rows.map((x) => [t(`feed.${x.type}`), num(x.bags, x.bags % 1 ? 1 : 0), kg(x.kg), money(x.purchasedC), kg(x.issuedKg - x.returnedKg), kg(x.consumedKg), kg(x.leftKg), `${money(x.chargedC)}${x.estimated ? ` (${t('common.estimated')})` : ''}`])} />
       <Table title={t('report.labor')} head={[t('wage.workerName'), t('wage.kind'), t('wage.due'), t('common.paid'), t('common.remaining')]}
         rows={r.labor.rows.map((x) => [x.worker, t(`wage.${x.kind}`), money(x.dueC), money(x.paidC), money(x.remainingC)])} />
       <Block>
         <h3 className="font-bold">{t('report.mortality')}</h3>
-        <KV items={[[t('mortality.day'), num(r.mortality.day)], [t('mortality.night'), num(r.mortality.night)], [t('mortality.unknown'), num(r.mortality.unknown)], [t('mortality.cumulative'), r.mortality.cumulativePct == null ? '—' : `${num(r.mortality.cumulativePct, 2)} %`]]} />
+        <KV items={[[t('mortality.day'), num(r.mortality.day)], [t('mortality.night'), num(r.mortality.night)], [t('mortality.unknown'), num(r.mortality.unknown)], [t('mortality.cumulative'), r.mortality.cumulativePct == null ? '—' : `${num(r.mortality.cumulativePct, 2)} %`]]} />
         <MortalityChart series={r.charts.mortalitySeries} />
       </Block>
       <Table title={t('weight.curve')} head={[t('common.date'), t('common.day'), t('weight.avg'), t('weight.change')]}
